@@ -1,4 +1,4 @@
-const CACHE = 'medilingua-v21';
+const CACHE = 'medilingua-v22-library';
 const CORE = ['./', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', (event) => {
