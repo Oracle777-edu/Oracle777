@@ -3,3 +3,5 @@
 .chapter-nav{margin-top:22px}.chapter-nav a{display:inline-block;padding:12px 16px;background:#e4f1e9;border-radius:10px;color:#1c6554;font-weight:bold;font-size:14px;text-decoration:none}
 
 .notice{margin-top:20px;border-radius:10px;padding:14px 18px;background:#fff4d5;color:#705217;font-size:13px;line-height:1.5}.chapter-nav{display:flex;gap:8px;flex-wrap:wrap}
+
+.quiz-toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:#f2f8f4;padding:15px;border-radius:12px;margin:0 0 20px}.quiz-toolbar label{font-weight:700;font-size:14px}.quiz-toolbar select{padding:9px 12px;border:1px solid #c7dbce;border-radius:8px;background:white;color:#214a3c;font:inherit}.quiz-toolbar p{flex-basis:100%;margin:0;color:#648074;font-size:12px}.quiz-toolbar span{margin-left:auto;color:#276b58;font-weight:700;font-size:12px}
