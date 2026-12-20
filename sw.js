@@ -1,4 +1,4 @@
-const CACHE = 'medilingua-v25-books-ui';
+const CACHE = 'medilingua-v26-content';
 const CORE = ['./', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', (event) => {
