@@ -121,11 +121,10 @@ function splitSentences(p) {
 }
 function renderNotes() {
   const t = content[lang], w = ui[lang];
-  $('notesSub').textContent = w.notesSub;
   /* схема главы — кликабельная цепочка разделов */
   let map = document.getElementById('noteMap');
-  if (!map) { map = document.createElement('div'); map.id = 'noteMap'; map.className = 'note-map'; $('notesSub').after(map); }
-  map.innerHTML = w.map + ': ' + t.sections.map(([h], i) =>
+  if (!map) { map = document.createElement('div'); map.id = 'noteMap'; map.className = 'note-map'; $('sections').before(map); }
+  map.innerHTML = t.sections.map(([h], i) =>
     `${i ? '<span class="map-arrow">→</span>' : ''}<button type="button" class="map-chip a${i % 4}" data-jump="sec-${i + 1}"><span>${i + 1}</span>${esc(h)}</button>`).join('');
   /* разделы: лид + структурированные пункты */
   $('sections').innerHTML = t.sections.map(([h, p], i) => {

@@ -1,18 +1,89 @@
-/* Универсальная навигация: панель разделов перенесена наверх (вместо нижней панели).
-   На десктопе навигацию выполняет левый сайдбар (все разделы), на мобильных — верхняя панель. */
-@media (max-width: 800px) {
-  .bottom-nav {
-    inset: calc(64px + env(safe-area-inset-top, 0px) + 8px) 8px auto 8px;
-    border: 1px solid var(--border);
-    border-radius: 18px;
-    box-shadow: 0 10px 35px #11312b29;
-    z-index: 45;
-  }
-  .bottom-nav-item { transition: color .2s ease, background .2s ease; }
-  .main-content {
-    padding-top: calc(64px + 83px + env(safe-area-inset-top, 0px));
-    padding-bottom: 28px;
-  }
-}
+/* Универсальная навигация разделов: кнопка-бургер (3 полоски) → аккуратный выдвижной ящик.
+   Ящик открывается по нажатию и закрывается, когда он не нужен (клик вне, ESC, выбор раздела).
+   На десктопе навигацию выполняет левый сайдбар. */
 
-/* Локальные шрифты: убрать внешние блокировки (см. assets/fonts.css) */
+@media (max-width: 800px) {
+  /* панель разделов превращается в выдвижной ящик слева */
+  .bottom-nav {
+    inset: 0 auto 0 0;
+    width: min(304px, 86vw);
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    gap: 4px;
+    padding: 84px 14px 26px;
+    border: 0;
+    border-right: 1px solid var(--border);
+    border-radius: 0;
+    box-shadow: 16px 0 44px rgba(10, 26, 22, .22);
+    background: var(--surface);
+    grid-template-columns: none;
+    transform: translateX(-106%);
+    transition: transform .34s cubic-bezier(.25, .9, .3, 1);
+    z-index: 70;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  body.nav-open .bottom-nav { transform: translateX(0); }
+
+  .bottom-nav-item {
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 14px;
+    width: 100%;
+    min-height: 52px;
+    padding: 0 14px;
+    border-radius: 14px;
+    font-size: 14.5px;
+    font-weight: 700;
+    letter-spacing: .01em;
+  }
+  .bottom-nav-item.active { background: var(--primary-soft); color: var(--primary); }
+  .bottom-nav-item.active .bottom-icon:before { display: none; }
+  .bottom-nav-item:active { background: var(--surface-soft); }
+
+  /* подложка */
+  .nav-overlay {
+    position: fixed; inset: 0;
+    background: rgba(9, 22, 19, .48);
+    -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px);
+    opacity: 0; pointer-events: none;
+    transition: opacity .3s ease;
+    z-index: 65;
+  }
+  body.nav-open .nav-overlay { opacity: 1; pointer-events: auto; }
+
+  /* кнопка-бургер в шапке */
+  .nav-burger {
+    position: absolute;
+    left: 10px; top: 50%;
+    transform: translateY(-50%);
+    width: 42px; height: 42px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    box-shadow: var(--shadow);
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    gap: 5px;
+    padding: 0; cursor: pointer;
+    z-index: 76;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .nav-burger span {
+    display: block; width: 18px; height: 2.2px;
+    border-radius: 2px; background: var(--text);
+    transition: transform .3s ease, opacity .2s ease;
+  }
+  body.nav-open .nav-burger span:nth-child(1) { transform: translateY(7.2px) rotate(45deg); }
+  body.nav-open .nav-burger span:nth-child(2) { opacity: 0; }
+  body.nav-open .nav-burger span:nth-child(3) { transform: translateY(-7.2px) rotate(-45deg); }
+
+  /* место под бургер слева от логотипа */
+  .mobile-header { padding-left: 64px; }
+
+  /* откат прошлого «верхнего» варианта панели */
+  .main-content { padding-top: 20px; padding-bottom: 28px; }
+}

@@ -229,7 +229,7 @@ html.embedded .brand,html.embedded .back{display:none}
 .hero .eyebrow,.intro .tag{color:#a7e6d8}
 
 /* ===== Конспект v2: схема главы, структурированные пункты, термины, факты ===== */
-.note-map{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin:14px 0 2px;padding:13px 14px;background:var(--surface-soft);border:1px solid var(--border);border-radius:14px;font-size:12.5px}
+.note-map{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin:0 0 14px;padding:15px 16px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow)}
 .note-map .facts-title,.note-map{color:var(--text-soft)}
 .map-chip{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--border);background:var(--surface);border-radius:999px;padding:6px 12px;font:600 12.5px "DM Sans",sans-serif;color:var(--text-soft);cursor:pointer;transition:.15s;max-width:100%}
 .map-chip span{width:19px;height:19px;flex:none;border-radius:50%;display:grid;place-items:center;font-size:10px;font-weight:800;color:#fff;background:var(--primary)}
