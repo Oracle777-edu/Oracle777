@@ -8,7 +8,7 @@ const libraryChapters = [
 ["Иммунопатология","Immunopathology",201,7],
 ["Амилоидоз","Amyloidosis",201,8],
 ["Основы неоплазии","Principles of Neoplasia",201,9],
-["Патология кожи","Skin Pathology",12,10],
+["Патология кожи","Skin Pathology",201,10],
 ["Патология эритроцитов: анемии","Red Blood Cell Pathology: Anemias",25,11],
 ["Патология сосудов","Vascular Pathology",22,12],
 ["Кардиальная патология","Cardiac Pathology",25,13],
