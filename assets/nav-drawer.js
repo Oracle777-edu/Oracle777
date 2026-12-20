@@ -233,7 +233,9 @@
       ny.className = 'drawer-ny';
       ny.innerHTML = '<span class="x-ico" aria-hidden="true">🎄</span><span><b>Новогодняя акция −50%</b><small> Premium до 2 января</small></span>';
       ny.addEventListener('click', function (e) { e.stopPropagation(); run({ x: 'premium' }); });
-      nav.appendChild(ny);
+      var first = nav.querySelector('.bottom-nav-item');
+      if (first) nav.insertBefore(ny, first);
+      else nav.appendChild(ny);
     }
     var sep = document.createElement('div');
     sep.className = 'drawer-sep';
