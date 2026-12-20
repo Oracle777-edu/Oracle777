@@ -44,7 +44,8 @@ const ui = {
     answeredShort:'Отвечено', correctN:'Верно', wrongN:'Неверно', progress:'Прогресс',
     finished:'Опросник пройден!', of:'из', questions:'вопросов',
     open:'Открыть навигатор', close:'Закрыть навигатор',
-    expl:'Объяснение', historyLabel:'Последний результат', noHistory:'Пока нет результатов' },
+    expl:'Объяснение', historyLabel:'Последний результат', noHistory:'Пока нет результатов',
+    map:'Схема главы', facts:'Ключевые факты', jump:'Раздел' },
   en: { chapters:'Chapters', notes:'Notes', poll:'Quick poll', quiz:'Test',
     notesSub:'Notes covering every section of the chapter — read online, nothing to download.',
     pollSub:'Answer a question and instantly see correct/incorrect with an explanation.',
@@ -57,7 +58,8 @@ const ui = {
     answeredShort:'Answered', correctN:'Correct', wrongN:'Incorrect', progress:'Progress',
     finished:'Poll completed!', of:'of', questions:'questions',
     open:'Open navigator', close:'Close navigator',
-    expl:'Explanation', historyLabel:'Last result', noHistory:'No results yet' }
+    expl:'Explanation', historyLabel:'Last result', noHistory:'No results yet',
+    map:'Chapter map', facts:'Key facts', jump:'Section' }
 };
 
 /* ---------------- navigator ---------------- */
@@ -92,14 +94,59 @@ function toggleNav(force) {
 }
 
 /* ---------------- notes ---------------- */
+/* --- структурирование и подсветка терминов --- */
+function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+const GLOSSARY_RU = ['атеросклер','аллерг','амилоид','анеми','апоптоз','аутоиммун','базофил','бактери','белок','воспалени','гипокси','гранулём','гранулом','гемоглобин','герпес','гистамин','гранулёмат','дегрануляц','дефенсин','дифференциров','дисплаз','эмбол','энзим','фермент','инфильтрат','ишеми','карцином','келоид','коллаген','комплемент','лейкоз','лейкоцит','лимфом','лимфоцит','лизосом','макрофаг','мембран','метаплаз','метастаз','миелом','митохондри','мутаци','мутаген','некроз','нейтрофил','обструкц','онкоген','опухол','отёк','паразит','плазматическ','пузыр','регенерац','рибосом','рубц','саркома','секрец','супрессор','свёртыван','тромбоцит','тромб','токсин','фиброз','фибрин','фагоцит','хемотакс','хромосом','экссудат','эозинофил','эритроцит','эпители','эндотели','язв','аллерген','антиген','антител','антител','гистолог','некробиоз','лейкеми','аденом','полип','метаболизм','стади','градац','биопси','канцероген','вирус','гриб','иммунодефицит','гипертроф','атрофи','рецептор','фермент','глюкоз','протеин','протеаз','кож','кардиомиоцит','миозин','сокращен'];
+const GLOSSARY_EN = ['atheroscler','allerg','amyloid','anemi','apopto','autoimmun','basophil','bacteri','protein','inflamm','hypoxi','granulom','hemoglobin','herpes','histamine','degranul','defensin','differentiat','dysplas','embol','enzym','infiltrat','ischemi','carcinom','keloid','collagen','complement','leukemi','leukocyt','lymphom','lymphocyt','lysosom','macrophag','membran','metaplas','metastas','myeloma','mitochondri','mutati','mutagen','necros','neutrophil','obstruct','oncogen','neoplasi','edema','parasit','plasma cell','blister','regenerat','ribosom','scar','sarcoma','secret','suppressor','coagul','thrombo','toxin','fibros','fibrin','phagocyto','chemotax','chromosom','exudat','eosinoph','erythrocyt','epitheli','endotheli','ulcer','antigen','antibod','histolog','necrobios','adenom','polyp','metabolis','staging','grading','biopsi','carcinogen','virus','fungi','immunodeficien','hypertroph','atrophy','receptor','glucose','proteas','platelet','myocard','infarct','angina','atheroma','stenosis','aneurysm','vasculit','edema','circulat','hypertens','diabetes','insulin','uremi','creatinin','glomerul','tubul','nephrit','hepat','cirrhos','bilirubin','cholest','pancrea','gallbladd','mucosa','villus','diarrhea','meningit','encephal','neuron','gliosis','synapse','myelin','seizure','migraine','pneumon','bronch','alveol','emphysema','asthma','pleura','erythrocyt','reticuloc','sideroblas','hemostas','hemorrhage','hypoxia','ischemia'];
+let _termRe = null;
+function termRe() {
+  if (_termRe) return _termRe;
+  const ru = GLOSSARY_RU.slice().sort((a, b) => b.length - a.length);
+  const en = GLOSSARY_EN.slice().sort((a, b) => b.length - a.length);
+  const reRU = new RegExp('(?<![А-Яа-яЁё])(' + ru.join('|') + ')[А-Яа-яЁё-]*', 'gi');
+  const reEN = new RegExp('\\b(' + en.join('|') + ')[a-z-]*', 'gi');
+  _termRe = { ru: reRU, en: reEN };
+  return _termRe;
+}
+function hl(s) {
+  const e = esc(s);
+  const r = termRe();
+  return e.replace(r.ru, (m, a, b) => '<span class="term">' + a + (b || '') + '</span>')
+          .replace(r.en, (m, a, b) => '<span class="term">' + a + (b || '') + '</span>');
+}
+function splitSentences(p) {
+  const arr = String(p).match(/[^.!?]+[.!?]+["»']?|[^.!?]+$/g) || [String(p)];
+  const clean = arr.map(x => x.trim()).filter(Boolean);
+  return { lead: clean[0] || '', rest: clean.slice(1) };
+}
 function renderNotes() {
-  const t = content[lang];
-  $('notesSub').textContent = ui[lang].notesSub;
-  $('sections').innerHTML = t.sections.map(([h, p], i) => `
-    <section class="sec" id="sec-${i + 1}">
-      <div class="sec-head"><span class="sec-num">${String(i + 1).padStart(2, '0')}</span><h3>${h}</h3></div>
-      <p>${p}</p>
-    </section>`).join('');
+  const t = content[lang], w = ui[lang];
+  $('notesSub').textContent = w.notesSub;
+  /* схема главы — кликабельная цепочка разделов */
+  let map = document.getElementById('noteMap');
+  if (!map) { map = document.createElement('div'); map.id = 'noteMap'; map.className = 'note-map'; $('notesSub').after(map); }
+  map.innerHTML = w.map + ': ' + t.sections.map(([h], i) =>
+    `${i ? '<span class="map-arrow">→</span>' : ''}<button type="button" class="map-chip a${i % 4}" data-jump="sec-${i + 1}"><span>${i + 1}</span>${esc(h)}</button>`).join('');
+  /* разделы: лид + структурированные пункты */
+  $('sections').innerHTML = t.sections.map(([h, p], i) => {
+    const { lead, rest } = splitSentences(p);
+    return `
+    <section class="sec a${i % 4}" id="sec-${i + 1}">
+      <div class="sec-head"><span class="sec-num">${String(i + 1).padStart(2, '0')}</span><h3>${hl(h)}</h3></div>
+      <p class="lead">${hl(lead)}</p>
+      ${rest.length ? `<ul class="bullets">${rest.map(x => `<li>${hl(x)}</li>`).join('')}</ul>` : ''}
+    </section>`;
+  }).join('');
+  /* ключевые факты — сетка */
+  const facts = t.facts || [];
+  let fw = document.getElementById('factsWrap');
+  if (facts.length) {
+    if (!fw) { fw = document.createElement('div'); fw.id = 'factsWrap'; fw.className = 'facts-wrap';
+      document.getElementById('source').before(fw); }
+    fw.innerHTML = `<div class="facts-title">◆ ${w.facts}</div><div class="facts-grid">` +
+      facts.slice(0, 16).map(([term, st], i) =>
+        `<div class="fact f${i % 4}"><b>${hl(term)}</b><p>${hl(st)}</p></div>`).join('') + '</div>';
+  } else if (fw) fw.remove();
   $('source').textContent = t.source;
 }
 

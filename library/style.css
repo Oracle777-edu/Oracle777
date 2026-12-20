@@ -227,3 +227,38 @@ footer{text-align:center;padding:26px 20px 34px;color:var(--muted);font-size:12p
 html.embedded .brand,html.embedded .back{display:none}
 /* читаемость надписей на градиентных баннерах во всех палитрах (как в основном приложении) */
 .hero .eyebrow,.intro .tag{color:#a7e6d8}
+
+/* ===== Конспект v2: схема главы, структурированные пункты, термины, факты ===== */
+.note-map{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin:14px 0 2px;padding:13px 14px;background:var(--surface-soft);border:1px solid var(--border);border-radius:14px;font-size:12.5px}
+.note-map .facts-title,.note-map{color:var(--text-soft)}
+.map-chip{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--border);background:var(--surface);border-radius:999px;padding:6px 12px;font:600 12.5px "DM Sans",sans-serif;color:var(--text-soft);cursor:pointer;transition:.15s;max-width:100%}
+.map-chip span{width:19px;height:19px;flex:none;border-radius:50%;display:grid;place-items:center;font-size:10px;font-weight:800;color:#fff;background:var(--primary)}
+.map-chip.a1 span{background:var(--blue)} .map-chip.a2 span{background:var(--orange)} .map-chip.a3 span{background:var(--red)}
+.map-chip:hover{border-color:var(--primary);color:var(--primary);transform:translateY(-1px);box-shadow:var(--shadow)}
+.map-arrow{color:var(--muted);font-size:11px}
+.sec.a1{border-left-color:var(--blue)} .sec.a2{border-left-color:var(--orange)} .sec.a3{border-left-color:var(--red)}
+.sec.a1 .sec-num{background:var(--blue-soft);color:var(--blue)}
+.sec.a2 .sec-num{background:var(--orange-soft);color:var(--orange)}
+.sec.a3 .sec-num{background:var(--red-soft);color:var(--red)}
+.sec .lead{margin:10px 0 0;font-size:15px;line-height:1.65;color:var(--text)}
+.bullets{margin:9px 0 0;padding:0;list-style:none;display:grid;gap:6px}
+.bullets li{position:relative;padding-left:20px;color:var(--text-soft);font-size:14.3px;line-height:1.6}
+.bullets li::before{content:"▸";position:absolute;left:2px;top:0;color:var(--primary);font-weight:800}
+.sec.a1 .bullets li::before{color:var(--blue)} .sec.a2 .bullets li::before{color:var(--orange)} .sec.a3 .bullets li::before{color:var(--red)}
+.term{font-weight:650;color:var(--primary-dark);text-decoration:underline dotted;text-decoration-color:color-mix(in srgb,var(--primary) 45%,transparent);text-underline-offset:3px}
+.facts-wrap{margin-top:20px}
+.facts-title{font:800 12px Manrope,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:11px;display:flex;align-items:center;gap:7px}
+.facts-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(235px,1fr));gap:10px}
+.fact{background:var(--surface);border:1px solid var(--border);border-left:4px solid var(--primary);border-radius:12px;padding:12px 14px;transition:.15s}
+.fact:hover{box-shadow:var(--shadow);transform:translateY(-1px)}
+.fact.f1{border-left-color:var(--blue)} .fact.f2{border-left-color:var(--orange)} .fact.f3{border-left-color:var(--red)}
+.fact b{display:block;font:700 12.5px Manrope,sans-serif;color:var(--primary-dark);margin-bottom:5px;letter-spacing:.01em}
+.fact.f1 b{color:var(--blue)} .fact.f2 b{color:var(--orange)} .fact.f3 b{color:var(--red)}
+.fact p{margin:0;font-size:13px;line-height:1.55;color:var(--text-soft)}
+@media(max-width:640px){
+  .note-map{padding:11px}
+  .map-chip{font-size:11.5px;padding:5px 10px}
+  .facts-grid{grid-template-columns:1fr 1fr;gap:8px}
+  .fact{padding:10px 11px}
+  .fact p{font-size:12px}
+}

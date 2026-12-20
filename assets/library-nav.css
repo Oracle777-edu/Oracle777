@@ -1,1 +1,18 @@
-@media(max-width:768px){.bottom-nav{grid-template-columns:repeat(7,minmax(0,1fr))}.bottom-nav-item{min-width:0;font-size:clamp(7px,2.1vw,9px)}.bottom-nav-item span:last-child{max-width:100%;white-space:nowrap}}
+/* Универсальная навигация: панель разделов перенесена наверх (вместо нижней панели).
+   На десктопе навигацию выполняет левый сайдбар (все разделы), на мобильных — верхняя панель. */
+@media (max-width: 800px) {
+  .bottom-nav {
+    inset: calc(64px + env(safe-area-inset-top, 0px) + 8px) 8px auto 8px;
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    box-shadow: 0 10px 35px #11312b29;
+    z-index: 45;
+  }
+  .bottom-nav-item { transition: color .2s ease, background .2s ease; }
+  .main-content {
+    padding-top: calc(64px + 83px + env(safe-area-inset-top, 0px));
+    padding-bottom: 28px;
+  }
+}
+
+/* Локальные шрифты: убрать внешние блокировки (см. assets/fonts.css) */
