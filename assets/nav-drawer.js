@@ -46,12 +46,20 @@
     return new Promise(function (resolve) {
       var t0 = Date.now();
       (function tryOnce() {
-        var best = null, btns = visibleButtons();
-        for (var i = 0; i < btns.length; i++) {
-          var t = (btns[i].textContent || '').replace(/\s+/g, ' ').trim();
-          if (t === txt || t.indexOf(txt) === 0) { best = btns[i]; break; }
+        var best = null;
+        var all = document.querySelectorAll('button, [role="button"], summary');
+        for (var i = 0; i < all.length; i++) {
+          var el = all[i], r = el.getBoundingClientRect();
+          if (r.width < 4 || r.height < 4) continue;
+          if (el.closest('.bottom-nav, .nav-overlay')) continue;
+          var t = (el.textContent || '').replace(/\s+/g, ' ').trim();
+          if (t === txt || t.indexOf(txt) === 0) { best = el; break; }
         }
-        if (best) { best.click(); resolve(true); return; }
+        if (best) {
+          best.click();
+          try { best.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) {}
+          resolve(true); return;
+        }
         if (Date.now() - t0 > (ms || 1600)) { resolve(false); return; }
         setTimeout(tryOnce, 120);
       })();
@@ -100,6 +108,7 @@
       await sleep(160);
       if (spec.x === 'terms') { window.open('./terms.html', '_blank', 'noopener'); return; }
       if (spec.x === 'admin') { goSection('profile'); await sleep(650); await clickText('Админ-панель'); return; }
+      if (spec.x === 'theme') { goSection('profile'); await sleep(650); await clickText('Оформление и цвета', 2500); return; }
       if (spec.x === 'premium') { goSection('profile'); await sleep(650); await clickText('Оформить Premium', 2500); return; }
       goSection(spec.sec);
       await sleep(600);
@@ -186,6 +195,7 @@
     nav.appendChild(sep);
     nav.appendChild(xrow('⚙', 'Админ-панель', { x: 'admin' }));
     nav.appendChild(xrow('💳', 'Оплата', { x: 'premium' }));
+    nav.appendChild(xrow('🎨', 'Оформление и цвета', { x: 'theme' }));
     nav.appendChild(xrow('📄', 'Условия пользования', { x: 'terms' }));
   }
 

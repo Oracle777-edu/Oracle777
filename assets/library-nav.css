@@ -122,13 +122,13 @@
   }
   .drawer-profile span { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
   .drawer-profile strong { font-size: 15.5px; font-weight: 700; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .drawer-profile small { font-size: 12.5px; color: var(--text2); }
-  .drawer-profile::after { content: "›"; flex: none; font-size: 22px; line-height: 1; color: var(--text2); margin-left: auto; }
+  .drawer-profile small { font-size: 12.5px; color: var(--text-soft); }
+  .drawer-profile::after { content: "›"; flex: none; font-size: 22px; line-height: 1; color: var(--text-soft); margin-left: auto; }
 
   /* ---- дерево: раздел → субраздел → минираздел (сворачивается) ---- */
   .drawer-chev {
     margin-left: auto; flex: none;
-    font-size: 20px; line-height: 1; color: var(--text2);
+    font-size: 20px; line-height: 1; color: var(--text-soft);
     padding: 6px 4px 6px 12px; cursor: pointer;
     transition: transform .25s ease;
     -webkit-tap-highlight-color: transparent;
@@ -150,7 +150,7 @@
     margin-left: 8px; padding: 0 12px;
     border: 0; border-radius: 12px;
     background: none; text-align: left;
-    font: 700 13.5px/1.3 inherit; color: var(--text2);
+    font: 700 13.5px/1.3 inherit; color: var(--text-soft);
     cursor: pointer; -webkit-tap-highlight-color: transparent;
     transition: background .14s ease, color .14s ease;
   }
@@ -159,7 +159,10 @@
   .drawer-sub.lvl2 { min-height: 40px; font-size: 13px; font-weight: 600; margin-left: 18px; width: calc(100% - 26px); }
   .drawer-children.lvl2 { margin-left: 14px; }
 
-  /* ---- служебные строки: Админка · Оплата · Условия ---- */
+  /* flex-контейнер ящика не должен сжимать раскрытые подразделы (иначе виден лишь «хвост») */
+  .drawer-children, .drawer-sep, .drawer-xrow, .drawer-profile { flex-shrink: 0; }
+
+  /* ---- служебные строки: Админка · Оплата · Оформление · Условия ---- */
   .drawer-sep { height: 1px; background: var(--border); margin: 10px 4px; flex: none; }
   .drawer-xrow {
     display: flex; align-items: center; gap: 14px;
