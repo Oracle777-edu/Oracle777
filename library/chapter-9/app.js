@@ -32,23 +32,36 @@ const BASE = inFolder ? '../' : './';
 const li = () => (lang === 'ru' ? 0 : 1);
 
 /* ---------------- Premium / демо-доступ ---------------- */
+function premiumActive(value) {
+  const n = Number(value || 0);
+  if (!n) return false;
+  /* Main app stores Unix seconds; accept milliseconds too for old backups. */
+  return (n < 1e12 ? n * 1000 : n) > Date.now();
+}
 function isPremium() {
   try {
     const p = JSON.parse(localStorage.getItem('ml-profile') || '{}');
-    if (p.premiumUntil && p.premiumUntil > Date.now()) return true;
-    if (p.premium === true) return true;
+    if (premiumActive(p.premiumUntil)) return true;
+    if (p.premium === true && !p.premiumUntil) return true;
+    let until = 0;
+    try { until = Number(JSON.parse(localStorage.getItem('ml-premium-until') || '0')); } catch (e) {}
+    if (premiumActive(until)) return true;
+    try {
+      const native = window.Android;
+      if (native && typeof native.getPremiumUntil === 'function' && premiumActive(native.getPremiumUntil())) return true;
+    } catch (e) {}
     const dev = localStorage.getItem('ml-device-token');
     if (dev) {
       const users = JSON.parse(localStorage.getItem('ml-admin-users') || '[]');
       for (let i = 0; i < users.length; i++) {
         const u = users[i];
-        if (u && u.id === dev && u.premium && (!u.premiumUntil || u.premiumUntil > Date.now())) return true;
+        if (u && u.id === dev && (premiumActive(u.premiumUntil) || (u.premium && !u.premiumUntil))) return true;
       }
     }
   } catch (e) {}
   return false;
 }
-const PREMIUM = isPremium();
+let PREMIUM = isPremium();
 const demoChapter = chapterKey === '1';   /* глава 1 — бесплатное демо */
 const FREE_POLL_Q = 10;                   /* бесплатных вопросов опросника в демо */
 
@@ -417,3 +430,14 @@ $('reset').onclick = () => { quizInit(); quizRender(); $('panel-quiz').scrollInt
 pollInit(); quizInit();
 if (location.hash === '#quiz') switchTab('quiz'); else if (location.hash === '#poll') switchTab('poll');
 render();
+function refreshPremium() {
+  const next = isPremium();
+  if (next === PREMIUM) return;
+  PREMIUM = next;
+  render();
+}
+window.addEventListener('storage', e => {
+  if (!e.key || ['ml-premium-until', 'ml-profile', 'ml-admin-users', 'ml-device-token'].includes(e.key)) refreshPremium();
+});
+window.addEventListener('focus', refreshPremium);
+window.addEventListener('pageshow', refreshPremium);
