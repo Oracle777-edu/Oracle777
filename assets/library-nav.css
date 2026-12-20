@@ -517,3 +517,14 @@
 .ny-plan .ny-pr strong { color: #fff; }
 .ny-plan .ny-n { color: #ffe4e1; }
 .ny-plan::after { opacity: .2; }
+
+/* ===== ссылки в тексте объявлений (linkify.js) ===== */
+.ann-item p a, .aa-item p a, .notify-row-text a, .ann-item a, .aa-item a {
+  color: var(--primary);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  word-break: break-word;
+  -webkit-tap-highlight-color: transparent;
+}
+.ann-item p a:active, .aa-item p a:active, .notify-row-text a:active { opacity: .7; }
