@@ -51,23 +51,26 @@ h1,h2,h3{font-family:Manrope,"DM Sans",sans-serif;letter-spacing:-.01em}
 .book-block{padding:4px 18px 18px;border-top:1px dashed var(--border)}
 .book-title{display:flex;align-items:center;gap:8px;font:800 13.5px Manrope,sans-serif;color:var(--text-soft);margin:14px 0 12px}
 .book-title .b-ico{width:26px;height:26px;border-radius:8px;background:var(--primary-soft);display:grid;place-items:center;font-size:13px}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
-.c-card{display:flex;flex-direction:column;gap:9px;padding:20px;background:var(--surface);border:1px solid var(--border);border-radius:14px;color:inherit;text-decoration:none;min-height:150px;transition:.16s;box-shadow:var(--shadow)}
-.c-card:hover{border-color:var(--primary);transform:translateY(-2px);box-shadow:var(--shadow-lg)}
-.c-num{width:34px;height:34px;border-radius:10px;background:var(--primary-soft);color:var(--primary);display:grid;place-items:center;font-size:12px;font-weight:800;font-family:Manrope,sans-serif}
-.c-card strong{font-size:15.5px;line-height:1.35;font-family:Manrope,sans-serif}
-.c-card small{color:var(--muted);font-size:12.5px;line-height:1.4}
-.c-foot{display:flex;align-items:center;justify-content:space-between;margin-top:auto;padding-top:8px;border-top:1px solid var(--border);color:var(--primary);font-weight:700;font-size:12.5px}
-.c-foot .lang-tag{background:var(--surface-soft);border-radius:7px;padding:3px 8px;font-size:10.5px;color:var(--muted);letter-spacing:.05em}
-.c-arrow{transition:.16s}
-.c-card:hover .c-arrow{transform:translateX(3px)}
+.c-list{display:flex;flex-direction:column;gap:9px}
+.c-row{display:flex;align-items:center;gap:13px;padding:13px 14px;background:var(--surface);border:1.5px solid var(--border);border-radius:15px;color:inherit;text-decoration:none;transition:.16s;box-shadow:var(--shadow)}
+.c-row:hover{border-color:var(--primary);transform:translateX(3px);box-shadow:var(--shadow-lg)}
+.c-num{width:38px;height:38px;flex:none;border-radius:12px;background:var(--primary-soft);color:var(--primary);display:grid;place-items:center;font-size:13px;font-weight:800;font-family:Manrope,sans-serif}
+.c-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.c-t strong{font-size:15px;line-height:1.3;font-family:Manrope,sans-serif;color:var(--text);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.c-t small{color:var(--muted);font-size:12px;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.c-meta{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:1px}
+.c-meta b{font:800 13.5px Manrope,sans-serif;color:var(--text-soft)}
+.c-meta small{font-size:10px;color:var(--muted);letter-spacing:.04em;text-transform:uppercase}
+.c-go{flex:none;width:32px;height:32px;border-radius:10px;background:var(--primary-soft);color:var(--primary);display:grid;place-items:center;font-size:15px;font-weight:800;transition:.16s}
+.c-row:hover .c-go{background:var(--primary);color:#fff;transform:translateX(2px)}
 footer{text-align:center;padding:26px 20px 34px;color:var(--muted);font-size:12px}
 @media(max-width:480px){
-  .grid{grid-template-columns:1fr 1fr;gap:9px}
-  .c-card{padding:15px;min-height:140px}
-  .c-card strong{font-size:13.5px}
   .a-head{padding:14px}
   .a-ava{width:42px;height:42px}
+  .c-row{padding:11px 12px;gap:11px}
+  .c-num{width:34px;height:34px;border-radius:11px;font-size:12px}
+  .c-t strong{font-size:14px}
+  .c-meta b{font-size:12.5px}
 }
 </style>
 <link rel="stylesheet" href="style.css">
@@ -150,12 +153,13 @@ footer{text-align:center;padding:26px 20px 34px;color:var(--muted);font-size:12p
     var booksHtml = bookNames.map(function (book) {
       var cards = books[book].map(function (r) {
         var ru = r[0], en = r[1], q = r[2], n = r[3];
-        return '<a class="c-card" href="' + (n === 1 ? './' : 'chapter-' + n + '/') + '">' +
+        return '<a class="c-row" href="' + (n === 1 ? './' : 'chapter-' + n + '/') + '">' +
           '<span class="c-num">' + String(n).padStart(2, '0') + '</span>' +
-          '<strong>' + ru + '</strong><small>' + en + '</small>' +
-          '<span class="c-foot"><span>' + q + ' вопросов</span><span class="lang-tag">RU · EN</span><span class="c-arrow">→</span></span></a>';
+          '<span class="c-t"><strong>' + ru + '</strong><small>' + en + '</small></span>' +
+          '<span class="c-meta"><b>' + q + '</b><small>вопросов</small></span>' +
+          '<span class="c-go">→</span></a>';
       }).join('');
-      return '<div class="book-block"><div class="book-title"><span class="b-ico">📕</span>' + book + '</div><div class="grid">' + cards + '</div></div>';
+      return '<div class="book-block"><div class="book-title"><span class="b-ico">📕</span>' + book + '</div><div class="c-list">' + cards + '</div></div>';
     }).join('');
     return '<section class="a-group' + (open ? ' open' : '') + '" data-author="' + author + '">' +
       '<button class="a-head" type="button" aria-expanded="' + open + '">' +

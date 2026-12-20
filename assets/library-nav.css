@@ -1,48 +1,84 @@
 /* Универсальная навигация разделов: кнопка-бургер (3 полоски) → аккуратный выдвижной ящик.
    Ящик открывается по нажатию и закрывается, когда он не нужен (клик вне, ESC, выбор раздела).
-   На десктопе навигацию выполняет левый сайдбар. */
+   На десктопе навигацию выполняет левый сайдбар. Стили темизированы (light/dark/палитры). */
 
 @media (max-width: 800px) {
   /* панель разделов превращается в выдвижной ящик слева */
   .bottom-nav {
     inset: 0 auto 0 0;
-    width: min(304px, 86vw);
+    width: min(312px, 88vw);
     min-height: 100dvh;
     display: flex;
     flex-direction: column;
     align-items: stretch;
     justify-content: flex-start;
-    gap: 4px;
-    padding: 84px 14px 26px;
+    gap: 3px;
+    padding: 78px 13px 24px;
     border: 0;
     border-right: 1px solid var(--border);
-    border-radius: 0;
-    box-shadow: 16px 0 44px rgba(10, 26, 22, .22);
+    border-radius: 0 22px 22px 0;
+    box-shadow: 20px 0 50px rgba(10, 26, 22, .26);
     background: var(--surface);
     grid-template-columns: none;
-    transform: translateX(-106%);
-    transition: transform .34s cubic-bezier(.25, .9, .3, 1);
+    transform: translateX(-108%);
+    transition: transform .36s cubic-bezier(.25, .9, .3, 1);
     z-index: 70;
     overflow-y: auto;
     overscroll-behavior: contain;
+    scrollbar-width: thin;
   }
   body.nav-open .bottom-nav { transform: translateX(0); }
 
+  /* строки разделов — «пилюли» с чипом иконки */
   .bottom-nav-item {
     flex-direction: row;
     justify-content: flex-start;
-    gap: 14px;
+    gap: 13px;
     width: 100%;
-    min-height: 52px;
-    padding: 0 14px;
-    border-radius: 14px;
+    min-height: 54px;
+    padding: 0 12px;
+    border-radius: 15px;
+    font-family: Manrope, "DM Sans", sans-serif;
     font-size: 14.5px;
     font-weight: 700;
     letter-spacing: .01em;
+    color: var(--text-soft);
+    transition: background .15s ease, color .15s ease;
   }
-  .bottom-nav-item.active { background: var(--primary-soft); color: var(--primary); }
-  .bottom-nav-item.active .bottom-icon:before { display: none; }
-  .bottom-nav-item:active { background: var(--surface-soft); }
+  .bottom-nav-item .bottom-icon {
+    width: 37px; height: 37px; flex: none;
+    display: grid; place-items: center;
+    border-radius: 12px;
+    background: var(--surface-soft);
+    color: var(--text-soft);
+    transition: background .15s ease, color .15s ease, transform .15s ease;
+  }
+  .bottom-nav-item .bottom-icon:before { display: none !important; }
+  .bottom-nav-item:hover { background: var(--surface-soft); color: var(--text); }
+  .bottom-nav-item:hover .bottom-icon { transform: translateY(-1px); }
+  .bottom-nav-item.active {
+    background: var(--primary-soft);
+    color: var(--primary);
+    box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--primary) 26%, transparent);
+  }
+  .bottom-nav-item.active .bottom-icon { background: var(--primary); color: var(--surface); }
+  .bottom-nav-item:active { transform: scale(.985); }
+
+  /* стрелка подразделов — чип */
+  .drawer-chev {
+    margin-left: auto; flex: none;
+    width: 26px; height: 26px;
+    display: grid; place-items: center;
+    border-radius: 9px;
+    background: var(--surface-soft);
+    color: var(--text-soft);
+    font-size: 16px; line-height: 1;
+    cursor: pointer;
+    transition: transform .25s ease, background .15s ease, color .15s ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .drawer-chev:hover { background: var(--primary-soft); color: var(--primary); }
+  .drawer-chev.open { transform: rotate(90deg); background: var(--primary-soft); color: var(--primary); }
 
   /* подложка */
   .nav-overlay {
@@ -78,10 +114,14 @@
   .nav-burger span {
     display: block; width: 19px; height: 2.6px;
     border-radius: 3px;
-    background: linear-gradient(90deg, var(--primary), #35a898);
+    background: linear-gradient(90deg, var(--primary), color-mix(in srgb, var(--primary) 55%, var(--mint)));
     transition: transform .3s ease, opacity .2s ease;
   }
-  /* колокольчик уведомлений — та же плашка, с мягкой тенью */
+  body.nav-open .nav-burger span:nth-child(1) { transform: translateY(7.2px) rotate(45deg); }
+  body.nav-open .nav-burger span:nth-child(2) { opacity: 0; }
+  body.nav-open .nav-burger span:nth-child(3) { transform: translateY(-7.2px) rotate(-45deg); }
+
+  /* колокольчик уведомлений — та же плашка */
   .header-bell {
     width: 42px; height: 42px;
     margin-left: auto; margin-right: 6px;
@@ -95,9 +135,6 @@
   }
   .header-bell:hover { transform: translateY(-1px); box-shadow: 0 6px 18px rgba(23, 107, 99, .2), inset 0 1px 0 rgba(255, 255, 255, .8); }
   .header-bell:active { transform: scale(.94); }
-  body.nav-open .nav-burger span:nth-child(1) { transform: translateY(7.2px) rotate(45deg); }
-  body.nav-open .nav-burger span:nth-child(2) { opacity: 0; }
-  body.nav-open .nav-burger span:nth-child(3) { transform: translateY(-7.2px) rotate(-45deg); }
 
   /* место под бургер слева от логотипа */
   .mobile-header { padding-left: 64px; }
@@ -107,132 +144,190 @@
   /* откат прошлого «верхнего» варианта панели */
   .main-content { padding-top: 20px; padding-bottom: 28px; }
 
-  /* профиль в шапке ящика, как в Telegram: аватар, имя, «Личный кабинет» */
+  /* ---- профиль в шапке ящика (как в Telegram) ---- */
   .drawer-profile {
     display: flex; align-items: center; gap: 12px;
-    width: 100%; padding: 12px 12px 14px; margin: 0 0 6px;
+    width: 100%; padding: 12px 12px 14px; margin: 0 0 8px;
     background: none; border: 0; border-bottom: 1px solid var(--border);
     border-radius: 0; cursor: pointer; text-align: left; font: inherit;
     -webkit-tap-highlight-color: transparent;
   }
   .drawer-profile:active { background: var(--surface-soft); }
   .drawer-profile > *:first-child {
-    flex: none; width: 44px; height: 44px; border-radius: 50%;
+    flex: none; width: 46px; height: 46px; border-radius: 50%;
     object-fit: cover; overflow: hidden;
+    box-shadow: 0 0 0 2px var(--surface), 0 0 0 3.5px color-mix(in srgb, var(--primary) 45%, transparent);
   }
   .drawer-profile span { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
-  .drawer-profile strong { font-size: 15.5px; font-weight: 700; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .drawer-profile strong { font: 800 15.5px Manrope, sans-serif; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .drawer-profile small { font-size: 12.5px; color: var(--text-soft); }
   .drawer-profile::after { content: "›"; flex: none; font-size: 22px; line-height: 1; color: var(--text-soft); margin-left: auto; }
 
-  /* ---- дерево: раздел → субраздел → минираздел (сворачивается) ---- */
-  .drawer-chev {
-    margin-left: auto; flex: none;
-    font-size: 20px; line-height: 1; color: var(--text-soft);
-    padding: 6px 4px 6px 12px; cursor: pointer;
-    transition: transform .25s ease;
-    -webkit-tap-highlight-color: transparent;
-  }
-  .drawer-chev.open { transform: rotate(90deg); }
-  .bottom-nav-item .drawer-chev { pointer-events: auto; }
-
+  /* ---- дерево: раздел → субраздел → минираздел ---- */
+  /* flex-контейнер ящика не должен сжимать раскрытые подразделы */
   .drawer-children {
+    flex: 0 0 auto;
     max-height: 0; overflow: hidden;
     transition: max-height .34s cubic-bezier(.25, .9, .3, 1);
     margin-left: 22px;
     border-left: 1.5px solid var(--border);
+    position: relative;
   }
-  .drawer-children.open { max-height: 1400px; }
-  .drawer-children { position: relative; }
+  .drawer-children.open { max-height: 1600px; }
   .drawer-sub {
     display: flex; align-items: center; gap: 10px;
     width: calc(100% - 8px); min-height: 44px;
     margin-left: 8px; padding: 0 12px;
     border: 0; border-radius: 12px;
     background: none; text-align: left;
-    font: 700 13.5px/1.3 inherit; color: var(--text-soft);
+    font: 700 13.5px/1.3 Manrope, sans-serif; color: var(--text-soft);
     cursor: pointer; -webkit-tap-highlight-color: transparent;
     transition: background .14s ease, color .14s ease;
+  }
+  .drawer-sub::before {
+    content: ""; flex: none;
+    width: 7px; height: 7px; border-radius: 50%;
+    background: color-mix(in srgb, var(--primary) 55%, var(--mint));
+    opacity: .75;
   }
   .drawer-sub:hover { background: var(--surface-soft); color: var(--text); }
   .drawer-sub:active { background: var(--primary-soft); color: var(--primary); }
   .drawer-sub.lvl2 { min-height: 40px; font-size: 13px; font-weight: 600; margin-left: 18px; width: calc(100% - 26px); }
+  .drawer-sub.lvl2::before { width: 5px; height: 5px; opacity: .55; }
   .drawer-children.lvl2 { margin-left: 14px; }
 
-  /* flex-контейнер ящика не должен сжимать раскрытые подразделы (иначе виден лишь «хвост») */
-  .drawer-children, .drawer-sep, .drawer-xrow, .drawer-profile { flex-shrink: 0; }
+  /* ---- переключатель темы прямо в ящике ---- */
+  .drawer-theme {
+    display: flex; gap: 6px;
+    padding: 6px; margin: 8px 0 6px;
+    background: var(--surface-soft);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    flex-shrink: 0;
+  }
+  .drawer-theme button {
+    flex: 1; min-width: 0;
+    display: flex; flex-direction: column; align-items: center; gap: 3px;
+    padding: 9px 4px 8px;
+    border: 0; border-radius: 11px;
+    background: transparent;
+    font: 700 11px/1.2 Manrope, sans-serif;
+    color: var(--text-soft);
+    cursor: pointer;
+    transition: background .15s ease, color .15s ease, box-shadow .15s ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .drawer-theme button .t-ico { font-size: 16px; line-height: 1; }
+  .drawer-theme button:hover { color: var(--text); }
+  .drawer-theme button.active {
+    background: var(--surface);
+    color: var(--primary);
+    box-shadow: var(--shadow), inset 0 0 0 1.5px color-mix(in srgb, var(--primary) 30%, transparent);
+  }
 
   /* ---- служебные строки: Админка · Оплата · Оформление · Условия ---- */
+  .drawer-children, .drawer-sep, .drawer-xrow, .drawer-profile { flex-shrink: 0; }
   .drawer-sep { height: 1px; background: var(--border); margin: 10px 4px; flex: none; }
   .drawer-xrow {
-    display: flex; align-items: center; gap: 14px;
-    width: 100%; min-height: 50px; padding: 0 14px;
-    border: 0; border-radius: 14px; background: none;
-    font: 700 14.5px/1.2 inherit; color: var(--text);
+    display: flex; align-items: center; gap: 13px;
+    width: 100%; min-height: 52px; padding: 0 12px;
+    border: 0; border-radius: 15px; background: none;
+    font: 700 14.5px/1.2 Manrope, sans-serif; color: var(--text);
     cursor: pointer; text-align: left;
     -webkit-tap-highlight-color: transparent;
     transition: background .14s ease;
   }
   .drawer-xrow:hover, .drawer-xrow:active { background: var(--surface-soft); }
   .drawer-xrow .x-ico {
-    width: 34px; height: 34px; flex: none;
+    width: 37px; height: 37px; flex: none;
     display: grid; place-items: center;
-    border-radius: 11px; background: var(--surface-soft);
+    border-radius: 12px; background: var(--surface-soft);
     font-size: 15px;
+    transition: background .15s ease;
   }
+  .drawer-xrow:hover .x-ico { background: var(--primary-soft); }
 }
 
-/* ===== Новогодняя акция −50% (баннер на главной + тариф в окне Premium) ===== */
+/* ===== Новогодняя акция −50% — «премиальный» вид (глубокий зелёный + золото) ===== */
 .ny-banner {
   position: relative;
   display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
-  margin: 0 0 22px; padding: 16px 18px;
+  margin: 0 0 22px; padding: 17px 18px;
   border-radius: 18px;
-  background: linear-gradient(115deg, #b71c1c 0%, #d84315 46%, #f9a825 100%);
+  border: 1.5px solid rgba(229, 193, 88, .65);
+  background:
+    radial-gradient(rgba(255, 255, 255, .14) 1.2px, transparent 1.6px),
+    radial-gradient(rgba(229, 193, 88, .4) 1.2px, transparent 1.6px),
+    linear-gradient(120deg, #0b3d31 0%, #14584f 46%, #1a7a6d 100%);
+  background-size: 26px 26px, 58px 58px, auto;
+  background-position: 0 0, 14px 14px, 0 0;
   color: #fff; overflow: hidden;
-  box-shadow: 0 12px 34px rgba(183, 28, 28, .32);
+  box-shadow: 0 14px 36px rgba(11, 61, 49, .38), inset 0 1px 0 rgba(255, 255, 255, .12);
 }
-.ny-banner::before {
-  content: "❄  ✦  ❅  ✦  ❄";
-  position: absolute; right: 12px; top: 4px;
-  font-size: 14px; letter-spacing: 8px; opacity: .5; pointer-events: none;
+.ny-banner::after {
+  content: "";
+  position: absolute; right: -34px; top: -46px;
+  width: 150px; height: 150px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(229, 193, 88, .35), transparent 65%);
+  pointer-events: none;
 }
-.ny-art { font-size: 32px; filter: drop-shadow(0 4px 8px rgba(0, 0, 0, .25)); flex: none; }
-.ny-txt { flex: 1; min-width: 200px; display: flex; flex-direction: column; gap: 3px; }
-.ny-txt strong { font: 800 16.5px Manrope, sans-serif; letter-spacing: -.01em; }
-.ny-txt span { font-size: 13px; color: #ffe9c9; }
+.ny-art { font-size: 34px; filter: drop-shadow(0 4px 8px rgba(0, 0, 0, .3)); flex: none; }
+.ny-txt { flex: 1; min-width: 200px; display: flex; flex-direction: column; gap: 4px; position: relative; z-index: 1; }
+.ny-txt strong {
+  font: 800 16.5px Manrope, sans-serif; letter-spacing: -.01em;
+  color: #fff;
+}
+.ny-txt strong em { font-style: normal; color: #ffd97a; }
+.ny-txt span { font-size: 13px; color: #cfe8df; }
 .ny-cta {
+  position: relative; z-index: 1;
   border: 0; border-radius: 12px; padding: 12px 20px;
   font: 800 14px Manrope, sans-serif;
-  background: #fff; color: #b71c1c;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, .2);
+  background: linear-gradient(135deg, #f5d48a, #e5c158);
+  color: #0b3d31;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, .28);
   cursor: pointer; transition: transform .15s ease, box-shadow .15s ease;
 }
-.ny-cta:hover { transform: translateY(-2px); box-shadow: 0 10px 22px rgba(0, 0, 0, .26); }
+.ny-cta:hover { transform: translateY(-2px); box-shadow: 0 10px 22px rgba(0, 0, 0, .34); }
 .ny-cta:active { transform: translateY(0); }
 
 .ny-plan {
   grid-column: 1 / -1;
+  position: relative; overflow: hidden;
   display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
-  padding: 14px 16px; border-radius: 15px;
-  border: 2px solid #f9a825;
-  background: linear-gradient(115deg, #c62828 0%, #e65100 68%, #f9a825 100%);
+  padding: 15px 16px; border-radius: 15px;
+  border: 1.5px solid rgba(229, 193, 88, .8);
+  background:
+    radial-gradient(rgba(255, 255, 255, .12) 1.1px, transparent 1.5px),
+    radial-gradient(rgba(229, 193, 88, .35) 1.1px, transparent 1.5px),
+    linear-gradient(125deg, #0b3d31 0%, #14584f 55%, #176b63 100%);
+  background-size: 22px 22px, 48px 48px, auto;
+  background-position: 0 0, 11px 11px, 0 0;
   color: #fff; cursor: pointer;
-  box-shadow: 0 8px 22px rgba(198, 40, 40, .3);
+  box-shadow: 0 10px 26px rgba(11, 61, 49, .34), inset 0 1px 0 rgba(255, 255, 255, .12);
   transition: transform .15s ease, box-shadow .15s ease;
 }
-.ny-plan:hover { transform: translateY(-2px); box-shadow: 0 12px 26px rgba(198, 40, 40, .38); }
-.ny-plan .ny-badge {
-  background: #fff; color: #c62828;
-  font: 900 13px Manrope, sans-serif;
-  padding: 5px 11px; border-radius: 999px;
+.ny-plan::after {
+  content: "🎁";
+  position: absolute; right: 10px; top: -12px;
+  font-size: 54px; opacity: .16; transform: rotate(18deg);
+  pointer-events: none;
 }
-.ny-plan .ny-l { font: 800 14.5px Manrope, sans-serif; }
-.ny-plan .ny-pr { margin-left: auto; display: flex; align-items: baseline; gap: 8px; }
-.ny-plan .ny-pr s { opacity: .85; font-size: 14px; color: #ffe9c9; }
-.ny-plan .ny-pr strong { font: 900 23px Manrope, sans-serif; color: #fff; }
-.ny-plan .ny-n { width: 100%; font-size: 11.5px; color: #ffe9c9; }
-.ny-plan.sel { outline: 3px solid rgba(249, 168, 37, .5); }
+.ny-plan:hover { transform: translateY(-2px); box-shadow: 0 14px 30px rgba(11, 61, 49, .42), inset 0 1px 0 rgba(255, 255, 255, .12); }
+.ny-plan .ny-badge {
+  position: relative; z-index: 1;
+  background: linear-gradient(135deg, #f5d48a, #e5c158);
+  color: #0b3d31;
+  font: 900 13.5px Manrope, sans-serif;
+  padding: 6px 12px; border-radius: 999px;
+  box-shadow: 0 4px 12px rgba(229, 193, 88, .4);
+}
+.ny-plan .ny-l { position: relative; z-index: 1; font: 800 14.5px Manrope, sans-serif; }
+.ny-plan .ny-pr { position: relative; z-index: 1; margin-left: auto; display: flex; align-items: baseline; gap: 9px; }
+.ny-plan .ny-pr s { opacity: .7; font-size: 14px; color: #cfe8df; }
+.ny-plan .ny-pr strong { font: 900 24px Manrope, sans-serif; color: #ffd97a; text-shadow: 0 2px 8px rgba(0, 0, 0, .3); }
+.ny-plan .ny-n { position: relative; z-index: 1; width: 100%; font-size: 11.5px; color: #cfe8df; }
+.ny-plan.sel { outline: 3px solid rgba(229, 193, 88, .55); }
 @media (max-width: 480px) {
   .ny-txt strong { font-size: 15px; }
   .ny-cta { width: 100%; }

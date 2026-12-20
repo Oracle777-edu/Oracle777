@@ -31,7 +31,7 @@
           b.className = 'ny-banner';
           b.innerHTML =
             '<div class="ny-art" aria-hidden="true">🎄</div>' +
-            '<div class="ny-txt"><strong>Новогодняя акция −50% на Premium</strong>' +
+            '<div class="ny-txt"><strong>Новогодняя акция <em>−50%</em> на Premium</strong>' +
             '<span>Скидка действует до 2 января · любой тариф за половину цены</span></div>' +
             '<button type="button" class="ny-cta">Выбрать тариф</button>';
           b.querySelector('.ny-cta').addEventListener('click', openPremium);

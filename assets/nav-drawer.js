@@ -212,6 +212,50 @@
       .catch(function () {});
   }
 
+  /* ---- тема прямо в ящике: светлая / тёмная / системная ---- */
+  function currentMode() {
+    try {
+      var m = localStorage.getItem('ml-theme-mode');
+      if (m === 'system' || m === 'light' || m === 'dark') return m;
+    } catch (e) {}
+    return document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
+  }
+  function updateThemeBtns(mode) {
+    document.querySelectorAll('.drawer-theme button').forEach(function (b) {
+      b.classList.toggle('active', b.dataset.mode === mode);
+    });
+  }
+  function applyTheme(mode) {
+    try { localStorage.setItem('ml-theme-mode', mode); } catch (e) {}
+    var dark = mode === 'dark' || (mode === 'system' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+    var t = dark ? 'dark' : 'light';
+    document.documentElement.dataset.theme = t;
+    try {
+      var p = JSON.parse(localStorage.getItem('ml-profile') || '{}');
+      if (p.theme !== t) { p.theme = t; localStorage.setItem('ml-profile', JSON.stringify(p)); }
+    } catch (e) {}
+    updateThemeBtns(mode);
+  }
+  function buildThemeRow(nav) {
+    if (document.querySelector('.drawer-theme')) return;
+    var row = document.createElement('div');
+    row.className = 'drawer-theme';
+    row.setAttribute('role', 'group');
+    row.setAttribute('aria-label', 'Тема оформления');
+    [['light', '☀️', 'Светлая'], ['dark', '🌙', 'Тёмная'], ['system', '🖥', 'Системная']].forEach(function (t) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.dataset.mode = t[0];
+      b.innerHTML = '<span class="t-ico" aria-hidden="true">' + t[1] + '</span><span>' + t[2] + '</span>';
+      b.addEventListener('click', function (e) { e.stopPropagation(); applyTheme(t[0]); });
+      row.appendChild(b);
+    });
+    var sep = nav.querySelector('.drawer-sep');
+    if (sep) nav.insertBefore(row, sep);
+    else nav.appendChild(row);
+    updateThemeBtns(currentMode());
+  }
+
   function init() {
     if (raf) return;
     raf = requestAnimationFrame(function () {
@@ -242,6 +286,8 @@
           dp.addEventListener('click', function () { run({ sec: 'profile' }); });
         }
         if (dp && nav.firstChild !== dp) nav.insertBefore(dp, nav.firstChild);
+        /* переключатель темы — над служебными строками */
+        buildThemeRow(nav);
         /* дерево подразделов (перестраивается, если React его снёс) */
         if (!nav.querySelector('.drawer-children') && !nav.querySelector('.drawer-xrow')) buildTree();
       }
@@ -265,6 +311,19 @@
   });
   /* новогодний баннер/тариф → открыть окно Premium */
   window.addEventListener('ml:premium', function () { run({ x: 'premium' }); });
+  /* системная тема следует за настройкой устройства */
+  try {
+    var mq = window.matchMedia('(prefers-color-scheme: dark)');
+    var onSys = function () { if (currentMode() === 'system') applyTheme('system'); };
+    if (mq.addEventListener) mq.addEventListener('change', onSys);
+    else if (mq.addListener) mq.addListener(onSys);
+    if (currentMode() === 'system') applyTheme('system');
+  } catch (e) {}
+  /* приложение сменило тему из настроек — обновляем активную кнопку */
+  try {
+    new MutationObserver(function () { updateThemeBtns(currentMode()); })
+      .observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  } catch (e) {}
 
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
   document.addEventListener('click', function (e) {
