@@ -181,3 +181,60 @@
     font-size: 15px;
   }
 }
+
+/* ===== Новогодняя акция −50% (баннер на главной + тариф в окне Premium) ===== */
+.ny-banner {
+  position: relative;
+  display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+  margin: 0 0 22px; padding: 16px 18px;
+  border-radius: 18px;
+  background: linear-gradient(115deg, #b71c1c 0%, #d84315 46%, #f9a825 100%);
+  color: #fff; overflow: hidden;
+  box-shadow: 0 12px 34px rgba(183, 28, 28, .32);
+}
+.ny-banner::before {
+  content: "❄  ✦  ❅  ✦  ❄";
+  position: absolute; right: 12px; top: 4px;
+  font-size: 14px; letter-spacing: 8px; opacity: .5; pointer-events: none;
+}
+.ny-art { font-size: 32px; filter: drop-shadow(0 4px 8px rgba(0, 0, 0, .25)); flex: none; }
+.ny-txt { flex: 1; min-width: 200px; display: flex; flex-direction: column; gap: 3px; }
+.ny-txt strong { font: 800 16.5px Manrope, sans-serif; letter-spacing: -.01em; }
+.ny-txt span { font-size: 13px; color: #ffe9c9; }
+.ny-cta {
+  border: 0; border-radius: 12px; padding: 12px 20px;
+  font: 800 14px Manrope, sans-serif;
+  background: #fff; color: #b71c1c;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, .2);
+  cursor: pointer; transition: transform .15s ease, box-shadow .15s ease;
+}
+.ny-cta:hover { transform: translateY(-2px); box-shadow: 0 10px 22px rgba(0, 0, 0, .26); }
+.ny-cta:active { transform: translateY(0); }
+
+.ny-plan {
+  grid-column: 1 / -1;
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  padding: 14px 16px; border-radius: 15px;
+  border: 2px solid #f9a825;
+  background: linear-gradient(115deg, #c62828 0%, #e65100 68%, #f9a825 100%);
+  color: #fff; cursor: pointer;
+  box-shadow: 0 8px 22px rgba(198, 40, 40, .3);
+  transition: transform .15s ease, box-shadow .15s ease;
+}
+.ny-plan:hover { transform: translateY(-2px); box-shadow: 0 12px 26px rgba(198, 40, 40, .38); }
+.ny-plan .ny-badge {
+  background: #fff; color: #c62828;
+  font: 900 13px Manrope, sans-serif;
+  padding: 5px 11px; border-radius: 999px;
+}
+.ny-plan .ny-l { font: 800 14.5px Manrope, sans-serif; }
+.ny-plan .ny-pr { margin-left: auto; display: flex; align-items: baseline; gap: 8px; }
+.ny-plan .ny-pr s { opacity: .85; font-size: 14px; color: #ffe9c9; }
+.ny-plan .ny-pr strong { font: 900 23px Manrope, sans-serif; color: #fff; }
+.ny-plan .ny-n { width: 100%; font-size: 11.5px; color: #ffe9c9; }
+.ny-plan.sel { outline: 3px solid rgba(249, 168, 37, .5); }
+@media (max-width: 480px) {
+  .ny-txt strong { font-size: 15px; }
+  .ny-cta { width: 100%; }
+  .ny-plan .ny-pr { margin-left: 0; }
+}

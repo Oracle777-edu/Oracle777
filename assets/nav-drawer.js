@@ -263,6 +263,8 @@
   window.addEventListener('message', function (e) {
     if (e.data && e.data.ml === 'premium') run({ x: 'premium' });
   });
+  /* новогодний баннер/тариф → открыть окно Premium */
+  window.addEventListener('ml:premium', function () { run({ x: 'premium' }); });
 
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
   document.addEventListener('click', function (e) {
