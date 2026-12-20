@@ -1,28 +1,260 @@
-let lang=localStorage.getItem('medilibrary-language')||'ru';
-let chosenCount=Math.min(20,questions.length),answers={},checked=false;
-const $=id=>document.getElementById(id);
-const chapterKey=location.pathname.match(/chapter-(\d+)/)?.[1]||'1';
-const historyKey='medilibrary-ch'+chapterKey;
-function shuffled(){const out=questions.map((_,i)=>i);for(let i=out.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[out[i],out[j]]=[out[j],out[i]]}return out}
-let order=shuffled();
-const words={ru:{size:'Вопросов в тесте',all:'Все вопросы',help:'Вопросы перемешиваются. Смените язык — ответы сохранятся.',answered:'Отвечено',last:'Последний результат'},en:{size:'Questions per test',all:'All questions',help:'Questions are shuffled. Your answers stay when you change language.',answered:'Answered',last:'Last result'}};
-const toolbar=document.createElement('div');toolbar.className='quiz-toolbar';toolbar.innerHTML='<label for="questionCount" id="countLabel"></label><select id="questionCount" aria-describedby="quizHelp"></select><p id="quizHelp"></p><span id="answerProgress" aria-live="polite"></span>';$('quizForm').before(toolbar);
-function activeIndices(){return order.slice(0,chosenCount)}
-function render(){
- const t=content[lang],w=words[lang],li=lang==='ru'?0:1;document.documentElement.lang=lang;
- for(const [id,key] of [['title','title'],['subtitle','subtitle'],['back','back'],['notes','notes'],['questionnaire','questionnaire'],['source','source'],['quizTitle','quiz'],['check','check'],['reset','reset'],['download','download'],['gotoquiz','quiz']])$(id).textContent=t[key];
- $('download').href='chapter-'+chapterKey+'-'+lang+'.pdf';$('asideText').textContent=lang==='ru'?'Конспект и самопроверка':'Notes and self-assessment';
- document.querySelectorAll('[data-lang]').forEach(x=>x.classList.toggle('active',x.dataset.lang===lang));
- $('sections').innerHTML=t.sections.map(([h,p])=>`<section><h3>${h}</h3><p>${p}</p></section>`).join('');$('prompts').innerHTML=t.prompts.map(p=>`<li>${p}</li>`).join('');
- let saved=null;try{saved=JSON.parse(localStorage.getItem(historyKey)||'null')}catch{}$('history').textContent=saved?`${t.history}: ${saved.score}/${saved.total} · ${saved.percent}%`:t.noHistory;
- $('countLabel').textContent=w.size;const choices=[10,20,50,100].filter(x=>x<questions.length);if(!choices.includes(chosenCount)&&chosenCount<questions.length)choices.push(chosenCount);choices.sort((a,b)=>a-b);$('questionCount').innerHTML=choices.map(x=>`<option value="${x}">${x}</option>`).join('')+`<option value="${questions.length}">${w.all} (${questions.length})</option>`;$('questionCount').value=String(chosenCount);$('quizHelp').textContent=w.help;
- const indices=activeIndices();$('quizForm').innerHTML=indices.map((index,pos)=>{const q=questions[index];return `<fieldset class="question"><legend>${pos+1}. ${q[li]}</legend>${q[2].map((c,j)=>`<label class="option"><input type="radio" name="q${index}" value="${j}" ${answers[index]===j?'checked':''}>${c[li]}</label>`).join('')}<div id="feedback${index}"></div></fieldset>`}).join('');
- updateProgress();if(checked)showFeedback(false);else $('result').textContent='';
+/* MediLingua Library chapter runtime: navigator · tabs · notes · poll · quiz */
+let lang = localStorage.getItem('medilibrary-language') || 'ru';
+const $ = id => document.getElementById(id);
+const chapterKey = location.pathname.match(/chapter-(\d+)/)?.[1] || '1';
+const historyKey = 'medilibrary-ch' + chapterKey;
+const inFolder = /chapter-\d+/.test(location.pathname);
+const BASE = inFolder ? '../' : './';
+const li = () => (lang === 'ru' ? 0 : 1);
+
+const ui = {
+  ru: { chapters:'Главы', notes:'Конспект', poll:'Опросник', quiz:'Тест',
+    notesSub:'Конспект по всем разделам главы — читайте онлайн, ничего не нужно скачивать.',
+    pollSub:'Ответьте на вопрос — сразу увидите верно/неверно и объяснение.',
+    quizSub:'Перемешанные вопросы с результатом в конце.',
+    size:'Вопросов в тесте', all:'Все вопросы', help:'Вопросы перемешиваются. Язык можно переключать в любой момент.',
+    answered:'Отвечено', last:'Последний результат', prev:'Назад', next:'Далее', page:'Страница',
+    score:'Результат', needAll:'Ответьте на все вопросы перед проверкой.',
+    correct:'Верно', incorrect:'Неверно', rightAnswer:'Правильный ответ',
+    check:'Показать результат', reset:'Начать заново', restart:'Пройти заново',
+    answeredShort:'Отвечено', correctN:'Верно', wrongN:'Неверно', progress:'Прогресс',
+    finished:'Опросник пройден!', of:'из', questions:'вопросов',
+    open:'Открыть навигатор', close:'Закрыть навигатор',
+    expl:'Объяснение', historyLabel:'Последний результат', noHistory:'Пока нет результатов' },
+  en: { chapters:'Chapters', notes:'Notes', poll:'Quick poll', quiz:'Test',
+    notesSub:'Notes covering every section of the chapter — read online, nothing to download.',
+    pollSub:'Answer a question and instantly see correct/incorrect with an explanation.',
+    quizSub:'Shuffled questions with a score at the end.',
+    size:'Questions per test', all:'All questions', help:'Questions are shuffled. You can switch language any time.',
+    answered:'Answered', last:'Last result', prev:'Back', next:'Next', page:'Page',
+    score:'Score', needAll:'Please answer every question before checking.',
+    correct:'Correct', incorrect:'Incorrect', rightAnswer:'Correct answer',
+    check:'Show results', reset:'Start again', restart:'Try again',
+    answeredShort:'Answered', correctN:'Correct', wrongN:'Incorrect', progress:'Progress',
+    finished:'Poll completed!', of:'of', questions:'questions',
+    open:'Open navigator', close:'Close navigator',
+    expl:'Explanation', historyLabel:'Last result', noHistory:'No results yet' }
+};
+
+/* ---------------- navigator ---------------- */
+function buildNavigator() {
+  const t = content[lang], L = li();
+  const list = $('chapterList');
+  if (list && typeof libraryChapters !== 'undefined') {
+    list.innerHTML = libraryChapters.map(([ru, en, q, n]) => {
+      const title = lang === 'ru' ? ru : en;
+      const other = lang === 'ru' ? en : ru;
+      return `<li><a href="${BASE}${n === 1 ? '' : 'chapter-' + n + '/'}" class="${String(n) === String(chapterKey) ? 'current' : ''}">
+        <span class="nav-num">${n}</span>
+        <span>${title}<span class="nav-en">${other}</span></span>
+        <span class="nav-q">${q} ${ui[lang].questions}</span></a></li>`;
+    }).join('');
+  }
+  const sl = $('sectionList');
+  if (sl) sl.innerHTML = t.sections.map(([h], i) =>
+    `<li><a href="#sec-${i + 1}" data-jump="sec-${i + 1}"><span class="nav-num">${i + 1}</span><span>${h}</span></a></li>`).join('');
+  const st = $('navToggle');
+  if (st) {
+    const nav = $('navigator');
+    st.querySelector('.lbl').textContent = ui[lang].chapters;
+  }
 }
-function updateProgress(){const indices=activeIndices();$('answerProgress').textContent=`${words[lang].answered}: ${indices.filter(i=>answers[i]!==undefined).length}/${indices.length}`}
-function showFeedback(save){const t=content[lang],li=lang==='ru'?0:1,indices=activeIndices();let score=0;indices.forEach(index=>{const q=questions[index],ok=answers[index]===q[3];if(ok)score++;const el=$('feedback'+index);el.className='feedback'+(ok?'':' bad');el.textContent=`${ok?t.correct:t.incorrect}. ${!ok?t.correctAnswer+': '+q[2][q[3]][li]+'. ':''}${q[4][li]}`});const percent=Math.round(score/indices.length*100);$('result').textContent=`${t.score}: ${score}/${indices.length} · ${percent}%`;if(save){try{localStorage.setItem(historyKey,JSON.stringify({score,total:indices.length,percent,date:new Date().toISOString()}))}catch{}$('history').textContent=`${t.history}: ${score}/${indices.length} · ${percent}%`}}
-document.querySelectorAll('[data-lang]').forEach(x=>x.addEventListener('click',()=>{lang=x.dataset.lang;try{localStorage.setItem('medilibrary-language',lang)}catch{}render()}));
-$('quizForm').addEventListener('change',e=>{if(e.target.matches('input[type=radio]')){answers[Number(e.target.name.slice(1))]=Number(e.target.value);checked=false;document.querySelectorAll('.feedback').forEach(x=>{x.className='';x.textContent=''});$('result').textContent='';updateProgress()}});
-$('questionCount').addEventListener('change',e=>{chosenCount=Number(e.target.value);answers={};checked=false;order=shuffled();render()});
-$('check').onclick=()=>{if(activeIndices().some(i=>answers[i]===undefined)){$('result').textContent=content[lang].answered;return}checked=true;showFeedback(true)};
-$('reset').onclick=()=>{answers={};checked=false;order=shuffled();render();$('quiz').scrollIntoView({behavior:'smooth'})};render();
+function toggleNav(force) {
+  const nav = $('navigator'), btn = $('navToggle');
+  const open = force !== undefined ? force : !nav.classList.contains('open');
+  nav.classList.toggle('open', open);
+  btn.setAttribute('aria-expanded', String(open));
+  btn.querySelector('.lbl').textContent = ui[lang].chapters;
+}
+
+/* ---------------- notes ---------------- */
+function renderNotes() {
+  const t = content[lang];
+  $('notesSub').textContent = ui[lang].notesSub;
+  $('sections').innerHTML = t.sections.map(([h, p], i) => `
+    <section class="sec" id="sec-${i + 1}">
+      <div class="sec-head"><span class="sec-num">${String(i + 1).padStart(2, '0')}</span><h3>${h}</h3></div>
+      <p>${p}</p>
+    </section>`).join('');
+  $('source').textContent = t.source;
+}
+
+/* ---------------- опросник (instant feedback) ---------------- */
+let pollOrder = [], pollAnswers = {}, pollPage = 0;
+const POLL_SIZE = 25;
+function shuffledIdx(n) { const a = [...Array(n).keys()]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1));[a[i], a[j]] = [a[j], a[i]]; } return a; }
+function pollInit() { pollOrder = shuffledIdx(questions.length); pollAnswers = {}; pollPage = 0; }
+function pollRender() {
+  const t = content[lang], w = ui[lang], L = li();
+  $('pollSub').textContent = w.pollSub;
+  const total = pollOrder.length;
+  const done = Object.keys(pollAnswers).length;
+  const rightReal = Object.entries(pollAnswers).filter(([k, v]) => questions[k][3] === v).length;
+  const wrong = done - rightReal;
+  const start = pollPage * POLL_SIZE, end = Math.min(start + POLL_SIZE, total);
+  $('pollBar').innerHTML = `
+    <div class="poll-stat"><b>${done}/${total}</b><span>${w.answeredShort}</span></div>
+    <div class="poll-stat right"><b>${rightReal}</b><span>${w.correctN}</span></div>
+    <div class="poll-stat wrong"><b>${wrong}</b><span>${w.wrongN}</span></div>
+    <div class="poll-progress" title="${w.progress}"><i style="width:${total ? (done / total * 100).toFixed(1) : 0}%"></i></div>`;
+  $('pollList').innerHTML = pollOrder.slice(start, end).map((qIdx, pos) => {
+    const q = questions[qIdx], picked = pollAnswers[qIdx];
+    const answered = picked !== undefined;
+    const opts = q[2].map((c, j) => {
+      let cls = 'opt', mark = String.fromCharCode(65 + j);
+      if (answered) {
+        if (j === q[3]) { cls += ' correct'; mark = '✓'; }
+        else if (j === picked) { cls += ' wrong'; mark = '✗'; }
+        else cls += ' dim';
+      }
+      return `<div class="${cls}" data-q="${qIdx}" data-j="${j}" role="button" tabindex="0">
+        <span class="key">${mark}</span><span>${c[L]}</span></div>`;
+    }).join('');
+    let expl = '';
+    if (answered) {
+      const ok = picked === q[3];
+      expl = `<div class="expl ${ok ? 'ok' : 'no'}"><b>${ok ? w.correct : w.incorrect} · ${w.rightAnswer}: ${q[2][q[3]][L]}.</b> ${q[4][L]}</div>`;
+    }
+    return `<div class="q-card"><div class="q-title"><span class="q-idx">${start + pos + 1}.</span><span>${q[L]}</span></div>${opts}${expl}</div>`;
+  }).join('');
+  const lastPage = Math.max(0, Math.ceil(total / POLL_SIZE) - 1);
+  $('pollPrev').disabled = pollPage === 0;
+  $('pollNext').disabled = pollPage >= lastPage;
+  $('pollPageInfo').textContent = `${w.page} ${pollPage + 1} / ${lastPage + 1}`;
+  $('pollDone').textContent = done === total && total > 0 ? `${w.finished} ${rightReal}/${total} · ${Math.round(rightReal / total * 100)}%` : '';
+}
+document.addEventListener('click', e => {
+  const o = e.target.closest('#pollList .opt');
+  if (o && !o.classList.contains('correct') && !o.classList.contains('wrong')) {
+    const qIdx = Number(o.dataset.q);
+    if (pollAnswers[qIdx] === undefined) { pollAnswers[qIdx] = Number(o.dataset.j); pollRender(); }
+  }
+  const jump = e.target.closest('[data-jump]');
+  if (jump) { e.preventDefault(); toggleNav(false); const el = document.getElementById(jump.dataset.jump); if (el) el.scrollIntoView({ behavior: 'smooth' }); }
+});
+document.addEventListener('keydown', e => {
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('#pollList .opt')) { e.preventDefault(); e.target.click(); }
+});
+
+/* ---------------- тест ---------------- */
+let chosenCount = Math.min(20, questions.length), quizAnswers = {}, checked = false, quizOrder = shuffledIdx(questions.length);
+function quizInit() { quizOrder = shuffledIdx(questions.length); quizAnswers = {}; checked = false; }
+const quizWords = { ru: { answered:'Отвечено' }, en: { answered:'Answered' } };
+function quizRender() {
+  const t = content[lang], w = ui[lang], L = li();
+  $('quizSub').textContent = w.quizSub;
+  $('countLabel').textContent = w.size;
+  const choices = [10, 20, 50, 100].filter(x => x < questions.length);
+  if (!choices.includes(chosenCount) && chosenCount < questions.length) choices.push(chosenCount);
+  choices.sort((a, b) => a - b);
+  $('questionCount').innerHTML = choices.map(x => `<option value="${x}">${x}</option>`).join('') +
+    `<option value="${questions.length}">${w.all} (${questions.length})</option>`;
+  $('questionCount').value = String(chosenCount);
+  $('quizHelp').textContent = w.help;
+  const idx = quizOrder.slice(0, chosenCount);
+  $('quizForm').innerHTML = idx.map((qIdx, pos) => {
+    const q = questions[qIdx];
+    return `<fieldset class="question"><legend>${pos + 1}. ${q[L]}</legend>` +
+      q[2].map((c, j) => `<label class="option${quizAnswers[qIdx] === j ? ' picked' : ''}"><input type="radio" name="q${qIdx}" value="${j}" ${quizAnswers[qIdx] === j ? 'checked' : ''}>${c[L]}</label>`).join('') +
+      `<div id="feedback${qIdx}"></div></fieldset>`;
+  }).join('');
+  $('check').textContent = w.check; $('reset').textContent = w.reset;
+  const done = idx.filter(i => quizAnswers[i] !== undefined).length;
+  $('quizProgress').textContent = `${quizWords[lang].answered}: ${done}/${idx.length}`;
+  if (checked) quizFeedback(false); else { $('result').textContent = ''; $('result').className = ''; }
+}
+function quizFeedback(save) {
+  const t = content[lang], w = ui[lang], L = li(), idx = quizOrder.slice(0, chosenCount);
+  let score = 0;
+  idx.forEach(qIdx => {
+    const q = questions[qIdx], ok = quizAnswers[qIdx] === q[3];
+    if (ok) score++;
+    const el = $('feedback' + qIdx);
+    el.className = 'feedback' + (ok ? '' : ' bad');
+    el.textContent = `${ok ? w.correct : w.incorrect}. ${!ok ? w.rightAnswer + ': ' + q[2][q[3]][L] + '. ' : ''}${q[4][L]}`;
+  });
+  const percent = Math.round(score / idx.length * 100);
+  const r = $('result');
+  r.textContent = `${w.score}: ${score}/${idx.length} · ${percent}%`;
+  r.className = percent >= 70 ? 'ok' : 'bad';
+  if (save) {
+    try { localStorage.setItem(historyKey, JSON.stringify({ score, total: idx.length, percent, date: new Date().toISOString() })); } catch { }
+    renderHistory();
+  }
+}
+function renderHistory() {
+  const t = content[lang], w = ui[lang];
+  let saved = null; try { saved = JSON.parse(localStorage.getItem(historyKey) || 'null'); } catch { }
+  $('history').textContent = saved ? `${w.last}: ${saved.score}/${saved.total} · ${saved.percent}%` : w.noHistory;
+}
+
+/* ---------------- tabs ---------------- */
+function switchTab(name) {
+  document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
+  $('panel-notes').hidden = name !== 'notes';
+  $('panel-poll').hidden = name !== 'poll';
+  $('panel-quiz').hidden = name !== 'quiz';
+  try { history.replaceState(null, '', '#' + name); } catch { }
+}
+
+/* ---------------- language ---------------- */
+function uiLabels() {
+  const w = ui[lang];
+  document.querySelectorAll('[data-ui]').forEach(el => { el.textContent = w[el.dataset.ui]; });
+  $('pollTitle').textContent = w.poll;
+  $('quizTitle').textContent = w.quiz;
+  $('pollPrev').textContent = '← ' + w.prev;
+  $('pollNext').textContent = w.next + ' →';
+  $('pollRestart').textContent = w.restart;
+  const nav = $('navigator'), btn = $('navToggle');
+  btn.querySelector('.lbl').textContent = w.chapters;
+}
+function render() {
+  const t = content[lang], L = li();
+  document.documentElement.lang = lang;
+  $('title').textContent = t.title;
+  $('subtitle').textContent = t.subtitle;
+  document.querySelectorAll('[data-lang]').forEach(x => x.classList.toggle('active', x.dataset.lang === lang));
+  uiLabels();
+  buildNavigator();
+  renderNotes();
+  pollRender();
+  quizRender();
+  renderHistory();
+  const active = document.querySelector('.tab.active')?.dataset.tab || 'notes';
+  switchTab(active);
+}
+
+/* ---------------- wire up ---------------- */
+document.querySelectorAll('[data-lang]').forEach(x => x.addEventListener('click', () => {
+  lang = x.dataset.lang;
+  try { localStorage.setItem('medilibrary-language', lang); } catch { }
+  render();
+}));
+$('navToggle').addEventListener('click', () => toggleNav());
+document.addEventListener('keydown', e => { if (e.key === 'Escape') toggleNav(false); });
+document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+$('pollPrev')?.addEventListener('click', () => { if (pollPage > 0) { pollPage--; pollRender(); } });
+$('pollNext')?.addEventListener('click', () => { if ((pollPage + 1) * POLL_SIZE < pollOrder.length) { pollPage++; pollRender(); } });
+$('pollRestart')?.addEventListener('click', () => { pollInit(); pollRender(); });
+$('questionCount').addEventListener('change', e => { chosenCount = Number(e.target.value); quizInit(); quizRender(); });
+$('quizForm').addEventListener('change', e => {
+  if (e.target.matches('input[type=radio]')) {
+    quizAnswers[Number(e.target.name.slice(1))] = Number(e.target.value);
+    checked = false;
+    document.querySelectorAll('.feedback').forEach(x => { x.className = ''; x.textContent = ''; });
+    $('result').textContent = '';
+    const idx = quizOrder.slice(0, chosenCount);
+    $('quizProgress').textContent = `${quizWords[lang].answered}: ${idx.filter(i => quizAnswers[i] !== undefined).length}/${idx.length}`;
+    document.querySelectorAll('#quizForm .option').forEach(l => l.classList.toggle('picked', l.querySelector('input')?.checked));
+  }
+});
+$('check').onclick = () => {
+  if (quizOrder.slice(0, chosenCount).some(i => quizAnswers[i] === undefined)) { $('result').textContent = ui[lang].needAll; $('result').className = ''; return; }
+  checked = true; quizFeedback(true);
+};
+$('reset').onclick = () => { quizInit(); quizRender(); $('panel-quiz').scrollIntoView({ behavior: 'smooth' }); };
+
+pollInit(); quizInit();
+if (location.hash === '#quiz') switchTab('quiz'); else if (location.hash === '#poll') switchTab('poll');
+render();

@@ -1,1 +1,101 @@
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Библиотека · MediLingua</title><link rel="stylesheet" href="style.css"></head><body><header><div class="head"><a class="back" href="../../index.html" id="back" target="_top"></a><strong>MediLingua <span> / LIBRARY</span></strong><div class="languages"><button data-lang="ru">RU</button><button data-lang="en">EN</button></div></div></header><main><section class="hero"><div class="eyebrow">MEDILIBRARY / PATHOLOGY / 05</div><h1 id="title"></h1><p id="subtitle"></p><div class="hero-actions"><a id="download" class="button" href="#"></a><a id="gotoquiz" class="button secondary" href="#quiz"></a></div><div id="history"></div></section><nav class="chapter-nav"><a href="../catalog.html">← Все главы / All chapters</a> <a href="../chapter-4/">← Глава 4 / Chapter 4</a> <a href="../chapter-6/">Глава 6 / Chapter 6 →</a> <a href="../sources.html">Источники / Sources</a></nav><div class="notice">Демонстрационная версия: краткий обзор, не полный конспект главы. / Preview: concise overview, not complete chapter coverage.</div><div class="layout"><article><div class="section-label">01 / STUDY NOTES</div><h2 id="notes"></h2><div id="sections"></div><section class="review"><h2 id="questionnaire"></h2><ol id="prompts"></ol></section><p class="disclaimer" id="source"></p></article><aside><div class="section-label">CHAPTER 05</div><h3>Pathology</h3><p>USMLE Step 1</p><div class="divider"></div><span>RU / EN</span><p id="asideText">Конспект и самопроверка</p></aside></div><section class="quiz" id="quiz"><div class="section-label">02 / PRACTICE</div><h2 id="quizTitle"></h2><form id="quizForm"></form><div class="actions"><button class="button" id="check" type="button"></button><button class="button secondary" id="reset" type="button"></button></div><div id="result" role="status" aria-live="polite"></div></section></main><footer>MediLingua · Learning library · Chapter 05</footer><script src="data.js"></script><script src="app.js"></script></body></html>
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Глава 5 · MediLingua</title>
+<meta name="theme-color" content="#176b63">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-in">
+    <a class="brand" href="../../index.html" target="_top"><span class="mark">M</span>MediLingua <span>/ LIBRARY</span></a>
+    <div class="lang-switch" role="group" aria-label="Language">
+      <button data-lang="ru">RU</button>
+      <button data-lang="en">EN</button>
+    </div>
+    <button class="nav-toggle" id="navToggle" aria-expanded="false" aria-controls="navigator">
+      <span class="lbl">Главы</span><span class="chev">▼</span>
+    </button>
+  </div>
+</header>
+<nav class="navigator" id="navigator" aria-label="Navigator">
+  <div class="nav-in">
+    <div>
+      <p class="nav-label">Главы / Chapters</p>
+      <ol class="nav-list" id="chapterList"></ol>
+      <a class="nav-src" href="../sources.html">Источники и проверка / Sources</a>
+    </div>
+    <div>
+      <p class="nav-label">Разделы конспекта / Notes</p>
+      <ol class="nav-list" id="sectionList"></ol>
+    </div>
+  </div>
+</nav>
+<main>
+  <section class="hero">
+    <div class="eyebrow">MEDILIBRARY / PATHOLOGY / 05</div>
+    <h1 id="title"></h1>
+    <p id="subtitle"></p>
+    <div id="history"></div>
+  </section>
+
+  <div class="tabs" role="tablist">
+    <button class="tab active" data-tab="notes" role="tab">📖 <span data-ui="notes">Конспект</span></button>
+    <button class="tab" data-tab="poll" role="tab">⚡ <span data-ui="poll">Опросник</span></button>
+    <button class="tab" data-tab="quiz" role="tab">✓ <span data-ui="quiz">Тест</span></button>
+  </div>
+
+  <section class="panel" id="panel-notes" role="tabpanel">
+    <div class="notes-intro"><span class="dot"></span><p id="notesSub"></p></div>
+    <div id="sections"></div>
+    <p class="disclaimer" id="source"></p>
+  </section>
+
+  <section class="panel" id="panel-poll" role="tabpanel" hidden>
+    <div class="card">
+      <h2 id="pollTitle">Опросник</h2>
+      <p class="sub" id="pollSub"></p>
+      <div class="poll-bar" id="pollBar"></div>
+      <div id="pollList"></div>
+      <div class="poll-nav">
+        <button class="pill" id="pollPrev">← Назад</button>
+        <span class="poll-page" id="pollPageInfo"></span>
+        <button class="pill" id="pollNext">Далее →</button>
+      </div>
+      <div class="actions">
+        <button class="pill primary" id="pollRestart">Пройти заново</button>
+        <span id="pollDone" style="font-weight:800;color:var(--green)"></span>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-quiz" role="tabpanel" hidden>
+    <div class="card">
+      <h2 id="quizTitle">Тест</h2>
+      <p class="sub" id="quizSub"></p>
+      <div class="quiz-toolbar">
+        <label for="questionCount" id="countLabel"></label>
+        <select id="questionCount"></select>
+        <p id="quizHelp"></p>
+        <span class="progress" id="quizProgress"></span>
+      </div>
+      <form id="quizForm"></form>
+      <div class="actions">
+        <button class="pill primary" id="check" type="button"></button>
+        <button class="pill" id="reset" type="button"></button>
+      </div>
+      <div id="result" role="status" aria-live="polite"></div>
+    </div>
+  </section>
+</main>
+<footer>MediLingua · Learning library · Chapter 5</footer>
+<script src="../chapters.js"></script>
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
