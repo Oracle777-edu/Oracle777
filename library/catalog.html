@@ -17,6 +17,7 @@
   --shadow:0 4px 20px rgba(24,61,53,.045);--shadow-lg:0 18px 60px rgba(17,49,43,.16);
 }
 *{box-sizing:border-box}
+html{scroll-behavior:smooth}
 body{margin:0;min-height:100vh;background:var(--bg,#f4f7f6)}
 h1,h2,h3{font-family:Manrope,"DM Sans",sans-serif;letter-spacing:-.01em}
 .catalog{padding:clamp(16px,3vw,32px);max-width:1080px;margin:auto}
@@ -28,9 +29,28 @@ h1,h2,h3{font-family:Manrope,"DM Sans",sans-serif;letter-spacing:-.01em}
 .intro p{margin:0;color:#cfe8df;max-width:620px;font-size:14.5px;line-height:1.6}
 .intro .mark{width:64px;height:64px;border-radius:18px;background:#ffffff1f;border:1px solid #ffffff33;display:grid;place-items:center;color:#fff;font-weight:900;font-size:26px;flex:none}
 .note{margin:16px 0 0;padding:13px 16px;border-radius:12px;background:var(--surface);border:1px solid var(--border);color:var(--muted);font-size:12.5px;line-height:1.6}
-.heading{display:flex;align-items:end;justify-content:space-between;gap:10px;margin:30px 0 14px}
+.heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:30px 0 14px}
 .heading h2{margin:0;font-size:21px}
-.heading span{color:var(--muted);font-size:13px}
+.toggle-all{border:1px solid var(--border-strong);background:var(--surface);border-radius:10px;padding:8px 14px;font:700 12.5px "DM Sans",sans-serif;color:var(--text-soft);cursor:pointer;transition:.15s}
+.toggle-all:hover{border-color:var(--primary);color:var(--primary)}
+
+/* --- группы по авторам (сворачиваются) --- */
+.a-group{background:var(--surface);border:1px solid var(--border);border-radius:16px;margin-bottom:14px;box-shadow:var(--shadow);overflow:hidden;transition:box-shadow .2s}
+.a-group:hover{box-shadow:var(--shadow-lg)}
+.a-head{display:flex;align-items:center;gap:14px;width:100%;padding:16px 18px;border:0;background:none;cursor:pointer;text-align:left;font:inherit;color:inherit;transition:background .15s}
+.a-head:hover{background:var(--surface-hover)}
+.a-ava{width:46px;height:46px;flex:none;border-radius:14px;display:grid;place-items:center;font:800 19px Manrope,sans-serif;background:linear-gradient(135deg,var(--primary),#2f9e8f);color:#fff;box-shadow:0 6px 16px rgba(23,107,99,.28)}
+.a-meta{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.a-meta strong{font:800 16px Manrope,sans-serif;color:var(--text)}
+.a-meta small{font-size:12.5px;color:var(--muted)}
+.a-count{flex:none;font:800 12px Manrope,sans-serif;color:var(--primary);background:var(--primary-soft);border-radius:999px;padding:5px 12px}
+.a-chev{flex:none;font-size:22px;color:var(--muted);transition:transform .3s cubic-bezier(.25,.9,.3,1)}
+.a-group.open .a-chev{transform:rotate(90deg)}
+.a-body{max-height:0;overflow:hidden;transition:max-height .4s cubic-bezier(.25,.9,.3,1)}
+.a-group.open .a-body{max-height:6000px}
+.book-block{padding:4px 18px 18px;border-top:1px dashed var(--border)}
+.book-title{display:flex;align-items:center;gap:8px;font:800 13.5px Manrope,sans-serif;color:var(--text-soft);margin:14px 0 12px}
+.book-title .b-ico{width:26px;height:26px;border-radius:8px;background:var(--primary-soft);display:grid;place-items:center;font-size:13px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
 .c-card{display:flex;flex-direction:column;gap:9px;padding:20px;background:var(--surface);border:1px solid var(--border);border-radius:14px;color:inherit;text-decoration:none;min-height:150px;transition:.16s;box-shadow:var(--shadow)}
 .c-card:hover{border-color:var(--primary);transform:translateY(-2px);box-shadow:var(--shadow-lg)}
@@ -42,7 +62,13 @@ h1,h2,h3{font-family:Manrope,"DM Sans",sans-serif;letter-spacing:-.01em}
 .c-arrow{transition:.16s}
 .c-card:hover .c-arrow{transform:translateX(3px)}
 footer{text-align:center;padding:26px 20px 34px;color:var(--muted);font-size:12px}
-@media(max-width:480px){.grid{grid-template-columns:1fr 1fr;gap:9px}.c-card{padding:15px;min-height:140px}.c-card strong{font-size:13.5px}}
+@media(max-width:480px){
+  .grid{grid-template-columns:1fr 1fr;gap:9px}
+  .c-card{padding:15px;min-height:140px}
+  .c-card strong{font-size:13.5px}
+  .a-head{padding:14px}
+  .a-ava{width:42px;height:42px}
+}
 </style>
 <link rel="stylesheet" href="style.css">
 <script>/* ===== Синхронизация темы с основным приложением (ml-profile + атрибуты родителя) ===== */
@@ -83,18 +109,95 @@ footer{text-align:center;padding:26px 20px 34px;color:var(--muted);font-size:12p
     <div class="mark" aria-hidden="true">📖</div>
   </div>
   <p class="note">Учебный прототип: конспекты — краткие обзоры по темам книги, вопросы авторские и не являются официальными вопросами USMLE. Результаты сохраняются в этом браузере.</p>
-  <div class="heading"><h2>Главы</h2><span>Русский / English</span></div>
-  <div class="grid" id="chapters"></div>
+  <div class="heading"><h2>Книги по авторам</h2><button class="toggle-all" id="toggleAll" type="button">Свернуть все</button></div>
+  <div id="authors"></div>
 </main>
 <footer>MediLingua · Learning library</footer>
 <script src="chapters.js"></script>
 <script>
-document.getElementById('chapters').innerHTML = libraryChapters.map(([ru,en,q,n]) =>
-  `<a class="c-card" href="${n===1?'./':'chapter-'+n+'/'}">
-    <span class="c-num">${String(n).padStart(2,'0')}</span>
-    <strong>${ru}</strong><small>${en}</small>
-    <span class="c-foot"><span>${q} вопросов</span><span class="lang-tag">RU · EN</span><span class="c-arrow">→</span></span>
-  </a>`).join('');
+/* глубокий переход из меню приложения: #ch=N или #ch=N&tab=poll|quiz|notes */
+(function () {
+  function deepLink() {
+    var m = (location.hash || '').match(/ch=(\d+)(?:&tab=([a-z]+))?/);
+    if (m) {
+      var n = Number(m[1]), tab = m[2] || '';
+      location.replace((n === 1 ? './' : './chapter-' + n + '/') + (tab ? '#' + tab : ''));
+      return true;
+    }
+    return false;
+  }
+  deepLink();
+  window.addEventListener('hashchange', deepLink);
+})();
+
+(function () {
+  var GROUP_KEY = 'medilibrary-groups';
+  var rows = (typeof libraryChapters !== 'undefined') ? libraryChapters : [];
+  /* группировка: автор → книга → главы */
+  var byAuthor = {};
+  rows.forEach(function (r) {
+    var author = r[4] || 'Другие авторы', book = r[5] || 'Книга';
+    (byAuthor[author] = byAuthor[author] || {})[book] = (byAuthor[author][book] || []).concat([r]);
+  });
+  var saved = {};
+  try { saved = JSON.parse(localStorage.getItem(GROUP_KEY) || '{}'); } catch (e) {}
+
+  var html = Object.keys(byAuthor).map(function (author) {
+    var books = byAuthor[author];
+    var bookNames = Object.keys(books);
+    var chapterCount = bookNames.reduce(function (s, b) { return s + books[b].length; }, 0);
+    var open = saved[author] !== false; /* по умолчанию развёрнуто */
+    var booksHtml = bookNames.map(function (book) {
+      var cards = books[book].map(function (r) {
+        var ru = r[0], en = r[1], q = r[2], n = r[3];
+        return '<a class="c-card" href="' + (n === 1 ? './' : 'chapter-' + n + '/') + '">' +
+          '<span class="c-num">' + String(n).padStart(2, '0') + '</span>' +
+          '<strong>' + ru + '</strong><small>' + en + '</small>' +
+          '<span class="c-foot"><span>' + q + ' вопросов</span><span class="lang-tag">RU · EN</span><span class="c-arrow">→</span></span></a>';
+      }).join('');
+      return '<div class="book-block"><div class="book-title"><span class="b-ico">📕</span>' + book + '</div><div class="grid">' + cards + '</div></div>';
+    }).join('');
+    return '<section class="a-group' + (open ? ' open' : '') + '" data-author="' + author + '">' +
+      '<button class="a-head" type="button" aria-expanded="' + open + '">' +
+        '<span class="a-ava">' + author.charAt(0).toUpperCase() + '</span>' +
+        '<span class="a-meta"><strong>' + author + '</strong><small>' + bookNames.length + ' ' + (bookNames.length === 1 ? 'книга' : 'книги') + ' · ' + chapterCount + ' глав</small></span>' +
+        '<span class="a-count">' + chapterCount + '</span><span class="a-chev">›</span>' +
+      '</button><div class="a-body">' + booksHtml + '</div></section>';
+  }).join('');
+  document.getElementById('authors').innerHTML = html;
+
+  function save() {
+    try {
+      var st = {};
+      document.querySelectorAll('.a-group').forEach(function (g) { st[g.dataset.author] = g.classList.contains('open'); });
+      localStorage.setItem(GROUP_KEY, JSON.stringify(st));
+    } catch (e) {}
+    syncToggleAll();
+  }
+  function syncToggleAll() {
+    var groups = document.querySelectorAll('.a-group');
+    var allOpen = groups.length && Array.prototype.every.call(groups, function (g) { return g.classList.contains('open'); });
+    document.getElementById('toggleAll').textContent = allOpen ? 'Свернуть все' : 'Развернуть все';
+  }
+  document.getElementById('authors').addEventListener('click', function (e) {
+    var head = e.target.closest('.a-head');
+    if (!head) return;
+    var g = head.closest('.a-group');
+    var isOpen = g.classList.toggle('open');
+    head.setAttribute('aria-expanded', String(isOpen));
+    save();
+  });
+  document.getElementById('toggleAll').addEventListener('click', function () {
+    var groups = document.querySelectorAll('.a-group');
+    var allOpen = Array.prototype.every.call(groups, function (g) { return g.classList.contains('open'); });
+    groups.forEach(function (g) {
+      g.classList.toggle('open', !allOpen);
+      g.querySelector('.a-head').setAttribute('aria-expanded', String(!allOpen));
+    });
+    save();
+  });
+  syncToggleAll();
+})();
 </script>
 </body>
 </html>

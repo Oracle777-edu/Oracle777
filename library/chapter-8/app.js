@@ -31,6 +31,46 @@ const inFolder = /chapter-\d+/.test(location.pathname);
 const BASE = inFolder ? '../' : './';
 const li = () => (lang === 'ru' ? 0 : 1);
 
+/* ---------------- Premium / демо-доступ ---------------- */
+function isPremium() {
+  try {
+    const p = JSON.parse(localStorage.getItem('ml-profile') || '{}');
+    if (p.premiumUntil && p.premiumUntil > Date.now()) return true;
+    if (p.premium === true) return true;
+    const dev = localStorage.getItem('ml-device-token');
+    if (dev) {
+      const users = JSON.parse(localStorage.getItem('ml-admin-users') || '[]');
+      for (let i = 0; i < users.length; i++) {
+        const u = users[i];
+        if (u && u.id === dev && u.premium && (!u.premiumUntil || u.premiumUntil > Date.now())) return true;
+      }
+    }
+  } catch (e) {}
+  return false;
+}
+const PREMIUM = isPremium();
+const demoChapter = chapterKey === '1';   /* глава 1 — бесплатное демо */
+const FREE_POLL_Q = 10;                   /* бесплатных вопросов опросника в демо */
+
+function paywallHTML(w, sub) {
+  return `<div class="paywall">
+    <div class="pay-lock" aria-hidden="true">🔒</div>
+    <h4>${w.payTitle}</h4>
+    <p>${sub || w.paySub}</p>
+    <button type="button" class="pay-cta">${w.payCta} →</button>
+    <small>${w.payDemo}</small>
+  </div>`;
+}
+function updateDemoBadge() {
+  const old = document.getElementById('demoBadge');
+  if (!(demoChapter && !PREMIUM)) { if (old) old.remove(); return; }
+  if (old || !$('subtitle')) return;
+  const b = document.createElement('span');
+  b.id = 'demoBadge'; b.className = 'demo-badge';
+  b.textContent = lang === 'ru' ? 'ДЕМО' : 'DEMO';
+  $('subtitle').insertAdjacentElement('afterend', b);
+}
+
 const ui = {
   ru: { chapters:'Главы', notes:'Конспект', poll:'Опросник', quiz:'Тест',
     notesSub:'Конспект по всем разделам главы — читайте онлайн, ничего не нужно скачивать.',
@@ -45,7 +85,10 @@ const ui = {
     finished:'Опросник пройден!', of:'из', questions:'вопросов',
     open:'Открыть навигатор', close:'Закрыть навигатор',
     expl:'Объяснение', historyLabel:'Последний результат', noHistory:'Пока нет результатов',
-    map:'Схема главы', facts:'Ключевые факты', jump:'Раздел' },
+    map:'Схема главы', facts:'Ключевые факты', jump:'Раздел',
+    payTitle:'Раздел доступен в Premium', paySub:'Конспект, опросник и тест этой главы открываются по подписке Premium.',
+    payCta:'Оформить Premium', payDemo:'Демо-глава: конспект бесплатный, в опроснике — 10 вопросов.',
+    payPollFree:'Бесплатный доступ: {n} вопросов из {all}. Остальные — в Premium.' },
   en: { chapters:'Chapters', notes:'Notes', poll:'Quick poll', quiz:'Test',
     notesSub:'Notes covering every section of the chapter — read online, nothing to download.',
     pollSub:'Answer a question and instantly see correct/incorrect with an explanation.',
@@ -59,7 +102,10 @@ const ui = {
     finished:'Poll completed!', of:'of', questions:'questions',
     open:'Open navigator', close:'Close navigator',
     expl:'Explanation', historyLabel:'Last result', noHistory:'No results yet',
-    map:'Chapter map', facts:'Key facts', jump:'Section' }
+    map:'Chapter map', facts:'Key facts', jump:'Section',
+    payTitle:'Premium section', paySub:'Notes, quick poll and test for this chapter open with a Premium subscription.',
+    payCta:'Get Premium', payDemo:'Demo chapter: notes are free, the poll has 10 free questions.',
+    payPollFree:'Free access: {n} of {all} questions. The rest is in Premium.' }
 };
 
 /* ---------------- navigator ---------------- */
@@ -121,6 +167,15 @@ function splitSentences(p) {
 }
 function renderNotes() {
   const t = content[lang], w = ui[lang];
+  /* демо/Premium: конспект открыт только в главе-демо или с подпиской */
+  if (!PREMIUM && !demoChapter) {
+    const om = document.getElementById('noteMap'); if (om) om.remove();
+    const of = document.getElementById('factsWrap'); if (of) of.remove();
+    $('sections').innerHTML = paywallHTML(w, w.paySub);
+    $('source').textContent = '';
+    updateDemoBadge();
+    return;
+  }
   /* схема главы — кликабельная цепочка разделов */
   let map = document.getElementById('noteMap');
   if (!map) { map = document.createElement('div'); map.id = 'noteMap'; map.className = 'note-map'; $('sections').before(map); }
@@ -147,19 +202,31 @@ function renderNotes() {
         `<div class="fact f${i % 4}"><b>${hl(term)}</b><p>${hl(st)}</p></div>`).join('') + '</div>';
   } else if (fw) fw.remove();
   $('source').textContent = t.source;
+  updateDemoBadge();
 }
 
 /* ---------------- опросник (instant feedback) ---------------- */
-let pollOrder = [], pollAnswers = {}, pollPage = 0;
+let pollOrder = [], pollAnswers = {}, pollPage = 0, pollView = 0;
 const POLL_SIZE = 25;
 function shuffledIdx(n) { const a = [...Array(n).keys()]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1));[a[i], a[j]] = [a[j], a[i]]; } return a; }
 function pollInit() { pollOrder = shuffledIdx(questions.length); pollAnswers = {}; pollPage = 0; }
 function pollRender() {
   const t = content[lang], w = ui[lang], L = li();
   $('pollSub').textContent = w.pollSub;
-  const total = pollOrder.length;
-  const done = Object.keys(pollAnswers).length;
-  const rightReal = Object.entries(pollAnswers).filter(([k, v]) => questions[k][3] === v).length;
+  const all = pollOrder.length;
+  /* лимит бесплатного доступа: Premium — всё; демо — первые 10; остальные главы — paywall */
+  const view = PREMIUM ? all : (demoChapter ? Math.min(FREE_POLL_Q, all) : 0);
+  pollView = view;
+  if (view === 0) {
+    $('pollBar').innerHTML = '';
+    $('pollList').innerHTML = paywallHTML(w, w.paySub);
+    $('pollPrev').disabled = true; $('pollNext').disabled = true;
+    $('pollPageInfo').textContent = ''; $('pollDone').textContent = '';
+    return;
+  }
+  const total = view;
+  const done = Math.min(Object.keys(pollAnswers).length, view);
+  const rightReal = Object.entries(pollAnswers).filter(([k, v]) => questions[k][3] === v && Number(k) < 1e9 && pollOrder.indexOf(Number(k)) < view).length;
   const wrong = done - rightReal;
   const start = pollPage * POLL_SIZE, end = Math.min(start + POLL_SIZE, total);
   $('pollBar').innerHTML = `
@@ -187,6 +254,10 @@ function pollRender() {
     }
     return `<div class="q-card"><div class="q-title"><span class="q-idx">${start + pos + 1}.</span><span>${q[L]}</span></div>${opts}${expl}</div>`;
   }).join('');
+  if (!PREMIUM && demoChapter) {
+    $('pollList').insertAdjacentHTML('beforeend',
+      paywallHTML(w, w.payPollFree.replace('{n}', Math.min(FREE_POLL_Q, all)).replace('{all}', all)));
+  }
   const lastPage = Math.max(0, Math.ceil(total / POLL_SIZE) - 1);
   $('pollPrev').disabled = pollPage === 0;
   $('pollNext').disabled = pollPage >= lastPage;
@@ -205,6 +276,16 @@ document.addEventListener('click', e => {
 document.addEventListener('keydown', e => {
   if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('#pollList .opt')) { e.preventDefault(); e.target.click(); }
 });
+/* CTA премиум-блоков: внутри приложения — открываем оплату в профиле, иначе — в приложение */
+document.addEventListener('click', e => {
+  const c = e.target.closest('.pay-cta');
+  if (!c) return;
+  e.preventDefault(); e.stopPropagation();
+  try {
+    if (window.parent && window.parent !== window) { window.parent.postMessage({ ml: 'premium' }, '*'); return; }
+  } catch (err) {}
+  location.href = BASE + 'index.html';
+});
 
 /* ---------------- тест ---------------- */
 let chosenCount = Math.min(20, questions.length), quizAnswers = {}, checked = false, quizOrder = shuffledIdx(questions.length);
@@ -213,6 +294,14 @@ const quizWords = { ru: { answered:'Отвечено' }, en: { answered:'Answere
 function quizRender() {
   const t = content[lang], w = ui[lang], L = li();
   $('quizSub').textContent = w.quizSub;
+  /* тест — всегда Premium */
+  if (!PREMIUM) {
+    ['countLabel', 'questionCount', 'quizHelp', 'check', 'reset'].forEach(id => { const el = $(id); if (el) el.hidden = true; });
+    $('quizForm').innerHTML = paywallHTML(w, w.paySub);
+    $('quizProgress').textContent = ''; $('result').textContent = ''; $('result').className = '';
+    return;
+  }
+  ['countLabel', 'questionCount', 'quizHelp', 'check', 'reset'].forEach(id => { const el = $(id); if (el) el.hidden = false; });
   $('countLabel').textContent = w.size;
   const choices = [10, 20, 50, 100].filter(x => x < questions.length);
   if (!choices.includes(chosenCount) && chosenCount < questions.length) choices.push(chosenCount);
@@ -305,7 +394,7 @@ $('navToggle').addEventListener('click', () => toggleNav());
 document.addEventListener('keydown', e => { if (e.key === 'Escape') toggleNav(false); });
 document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
 $('pollPrev')?.addEventListener('click', () => { if (pollPage > 0) { pollPage--; pollRender(); } });
-$('pollNext')?.addEventListener('click', () => { if ((pollPage + 1) * POLL_SIZE < pollOrder.length) { pollPage++; pollRender(); } });
+$('pollNext')?.addEventListener('click', () => { if ((pollPage + 1) * POLL_SIZE < pollView) { pollPage++; pollRender(); } });
 $('pollRestart')?.addEventListener('click', () => { pollInit(); pollRender(); });
 $('questionCount').addEventListener('change', e => { chosenCount = Number(e.target.value); quizInit(); quizRender(); });
 $('quizForm').addEventListener('change', e => {
