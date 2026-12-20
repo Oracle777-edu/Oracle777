@@ -5,6 +5,8 @@
    — ящик открывается по бургеру и закрывается, когда не нужен. */
 (function () {
   var raf = 0, busy = false, booksLoaded = false;
+  var NY_DEADLINE = Date.parse('2027-01-03T00:00:00+05:00'); /* новогодняя акция до конца 2 января */
+  var nyActive = Date.now() < NY_DEADLINE;
   var LABEL = { dashboard:'Главная', usmle:'USMLE', books:'Книги', fsp:'FSP', german:'Языки', planner:'План', profile:'Профиль' };
   var TREE = {
     usmle: ['Путь', 'Обзор', 'Обучение', 'Банк вопросов', 'Мои тесты', 'Ошибки', 'Статистика'],
@@ -100,6 +102,29 @@
       if (Date.now() - t0 < 5000) setTimeout(tryGo, 150);
     })();
   }
+  /* плавный переход страницы при выборе раздела */
+  function animatePage() {
+    var m = document.querySelector('.main-content');
+    if (!m) return;
+    m.classList.remove('nav-enter');
+    void m.offsetWidth;
+    m.classList.add('nav-enter');
+    setTimeout(function () { m.classList.remove('nav-enter'); }, 500);
+  }
+  /* мгновенная «маска» при открытии окна оплаты — без перелистывания профиля */
+  function showMask() {
+    if (document.querySelector('.ny-mask')) return;
+    var d = document.createElement('div');
+    d.className = 'ny-mask';
+    d.innerHTML = '<div class="ny-mask-in"><span class="ny-mask-ico">🎄</span><b>Открываем оплату…</b></div>';
+    document.body.appendChild(d);
+    requestAnimationFrame(function () { d.classList.add('on'); });
+  }
+  function hideMask() {
+    var d = document.querySelector('.ny-mask');
+    if (d) { d.classList.remove('on'); setTimeout(function () { d.remove(); }, 260); }
+  }
+
   async function run(spec) {
     if (busy) return;
     busy = true;
@@ -108,14 +133,24 @@
       await sleep(160);
       if (spec.x === 'terms') { window.open('./terms.html', '_blank', 'noopener'); return; }
       if (spec.x === 'admin') { goSection('profile'); await sleep(650); await clickText('Админ-панель'); return; }
-      if (spec.x === 'theme') { goSection('profile'); await sleep(650); await clickText('Оформление и цвета', 2500); return; }
-      if (spec.x === 'premium') { goSection('profile'); await sleep(650); await clickText('Оформить Premium', 2500); return; }
+      if (spec.x === 'theme') { openStyleModal(); return; }
+      if (spec.x === 'premium') {
+        showMask();
+        goSection('profile');
+        await clickText('Оформить Premium', 3000);
+        var t0 = Date.now();
+        while (!document.querySelector('.pay-modal') && Date.now() - t0 < 4500) await sleep(120);
+        await sleep(180);
+        hideMask();
+        return;
+      }
       goSection(spec.sec);
+      animatePage();
       await sleep(600);
       if (spec.ch) { goChapter(spec.ch); return; }
       if (spec.lang) { await clickText(spec.lang); await sleep(450); }
       if (spec.tab) await clickText(spec.tab);
-    } catch (e) {} finally { busy = false; }
+    } catch (e) { hideMask(); } finally { busy = false; }
   }
 
   /* ---- строки дерева ---- */
@@ -153,11 +188,13 @@
     if (!nav) return;
     nav.querySelectorAll('.drawer-children').forEach(function (n) { n.remove(); });
     nav.querySelectorAll('.drawer-chev').forEach(function (n) { n.remove(); });
-    nav.querySelectorAll('.drawer-sep, .drawer-xrow').forEach(function (n) { n.remove(); });
+    nav.querySelectorAll('.drawer-sep, .drawer-xrow, .drawer-ny, .drawer-theme').forEach(function (n) { n.remove(); });
 
     Object.keys(TREE).forEach(function (id) {
       var item = sectionItem(id), kids = TREE[id];
-      if (!item || !kids || !kids.length) return;
+      if (!item) return;
+      item.dataset.sec = id;
+      if (!kids || !kids.length) return;
       var box = document.createElement('div');
       box.className = 'drawer-children';
       kids.forEach(function (kid) {
@@ -190,6 +227,14 @@
       item.insertAdjacentElement('afterend', box);
     });
 
+    if (nyActive) {
+      var ny = document.createElement('button');
+      ny.type = 'button';
+      ny.className = 'drawer-ny';
+      ny.innerHTML = '<span class="x-ico" aria-hidden="true">🎄</span><span><b>Новогодняя акция −50%</b><small> Premium до 2 января</small></span>';
+      ny.addEventListener('click', function (e) { e.stopPropagation(); run({ x: 'premium' }); });
+      nav.appendChild(ny);
+    }
     var sep = document.createElement('div');
     sep.className = 'drawer-sep';
     nav.appendChild(sep);
@@ -197,6 +242,7 @@
     nav.appendChild(xrow('💳', 'Оплата', { x: 'premium' }));
     nav.appendChild(xrow('🎨', 'Оформление и цвета', { x: 'theme' }));
     nav.appendChild(xrow('📄', 'Условия пользования', { x: 'terms' }));
+    buildThemeRow(nav);
   }
 
   function loadBooks() {
@@ -256,6 +302,107 @@
     updateThemeBtns(currentMode());
   }
 
+  /* ---- окно стили оформления (открывается сразу, без перехода в профиль) ---- */
+  function isPremiumUser() {
+    try {
+      var p = JSON.parse(localStorage.getItem('ml-profile') || '{}');
+      if (p.premiumUntil && p.premiumUntil > Date.now()) return true;
+      if (p.premium === true) return true;
+      var dev = localStorage.getItem('ml-device-token');
+      if (dev) {
+        var users = JSON.parse(localStorage.getItem('ml-admin-users') || '[]');
+        for (var i = 0; i < users.length; i++) {
+          var u = users[i];
+          if (u && u.id === dev && u.premium && (!u.premiumUntil || u.premiumUntil > Date.now())) return true;
+        }
+      }
+    } catch (e) {}
+    return false;
+  }
+  function saveProfile(patch) {
+    try {
+      var p = JSON.parse(localStorage.getItem('ml-profile') || '{}');
+      Object.keys(patch).forEach(function (k) { p[k] = patch[k]; });
+      localStorage.setItem('ml-profile', JSON.stringify(p));
+    } catch (e) {}
+  }
+  var COLORS = [['jade', 'Нефритовый'], ['pink', 'Розовый'], ['chocolate', 'Шоколадный'], ['ocean', 'Океан'],
+    ['lavender', 'Лаванда'], ['graphite', 'Графит'], ['olive', 'Олива'], ['terracotta', 'Терракота']];
+  var SKINS = [['default', '🌿', 'Классическая', 'Классический вид'], ['ny', '❄️', 'Новогодняя', 'Снег и золото'],
+    ['anime', '🎌', 'Аниме', 'Персонажи и искры'], ['sakura', '🌸', 'Сакура', 'Лепестки сакуры']];
+  function openStyleModal() {
+    if (document.querySelector('.style-backdrop')) return;
+    var prem = isPremiumUser();
+    var d = document.createElement('div');
+    d.className = 'style-backdrop';
+    d.innerHTML =
+      '<div class="style-modal" role="dialog" aria-label="Стили оформления">' +
+        '<div class="sm-head"><span class="sm-title">🎨 Стили оформления</span><button type="button" class="sm-x" aria-label="Закрыть">×</button></div>' +
+        '<div class="sm-sec"><div class="sm-label">Тема</div><div class="sm-theme">' +
+          [['light', '☀️', 'Светлая'], ['dark', '🌙', 'Тёмная'], ['system', '🖥', 'Системная']].map(function (t) {
+            return '<button type="button" data-mode="' + t[0] + '"><span>' + t[1] + '</span>' + t[2] + '</button>';
+          }).join('') +
+        '</div></div>' +
+        '<div class="sm-sec"><div class="sm-label">Цветовая палитра</div><div class="sm-colors">' +
+          COLORS.map(function (c) {
+            var locked = c[0] !== 'jade' && !prem;
+            return '<button type="button" data-color="' + c[0] + '" class="' + (locked ? 'locked' : '') + '">' +
+              '<span class="color-swatch ' + c[0] + '"></span><small>' + c[1] + (locked ? ' 🔒' : '') + '</small></button>';
+          }).join('') +
+        '</div></div>' +
+        '<div class="sm-sec"><div class="sm-label">Темы оформления</div><div class="sm-skins">' +
+          SKINS.map(function (s) {
+            var locked = s[0] !== 'default' && !prem;
+            return '<button type="button" data-skin="' + s[0] + '" class="' + (locked ? 'locked' : '') + '">' +
+              '<span class="sm-emo">' + s[1] + '</span><span class="sm-skin-t"><strong>' + s[2] + '</strong><small>' + (locked ? 'Premium' : s[3]) + '</small></span></button>';
+          }).join('') +
+        '</div></div>' +
+      '</div>';
+    document.body.appendChild(d);
+    function closeM() { d.classList.remove('on'); setTimeout(function () { d.remove(); }, 220); }
+    d.querySelector('.sm-x').addEventListener('click', closeM);
+    d.addEventListener('click', function (e) { if (e.target === d) closeM(); });
+    document.addEventListener('keydown', function esc(e) {
+      if (e.key === 'Escape' && document.body.contains(d)) { closeM(); document.removeEventListener('keydown', esc); }
+    });
+    /* активные состояния */
+    var mode = currentMode();
+    d.querySelectorAll('.sm-theme button').forEach(function (b) { b.classList.toggle('active', b.dataset.mode === mode); });
+    var pr = {};
+    try { pr = JSON.parse(localStorage.getItem('ml-profile') || '{}'); } catch (e) {}
+    var curC = document.documentElement.dataset.color || pr.colorScheme || 'jade';
+    var curS = document.documentElement.dataset.skin || pr.skin || 'default';
+    d.querySelectorAll('.sm-colors button').forEach(function (b) { b.classList.toggle('active', b.dataset.color === curC); });
+    d.querySelectorAll('.sm-skins button').forEach(function (b) { b.classList.toggle('active', b.dataset.skin === curS); });
+    /* обработчики */
+    d.querySelectorAll('.sm-theme button').forEach(function (b) {
+      b.addEventListener('click', function () {
+        applyTheme(b.dataset.mode);
+        d.querySelectorAll('.sm-theme button').forEach(function (x) { x.classList.toggle('active', x === b); });
+      });
+    });
+    d.querySelectorAll('.sm-colors button').forEach(function (b) {
+      b.addEventListener('click', function () {
+        if (b.classList.contains('locked')) { closeM(); run({ x: 'premium' }); return; }
+        var c = b.dataset.color;
+        document.documentElement.dataset.color = c;
+        saveProfile({ colorScheme: c });
+        d.querySelectorAll('.sm-colors button').forEach(function (x) { x.classList.toggle('active', x === b); });
+      });
+    });
+    d.querySelectorAll('.sm-skins button').forEach(function (b) {
+      b.addEventListener('click', function () {
+        if (b.classList.contains('locked')) { closeM(); run({ x: 'premium' }); return; }
+        var s = b.dataset.skin;
+        if (s === 'default') delete document.documentElement.dataset.skin;
+        else document.documentElement.dataset.skin = s;
+        saveProfile({ skin: s });
+        d.querySelectorAll('.sm-skins button').forEach(function (x) { x.classList.toggle('active', x === b); });
+      });
+    });
+    requestAnimationFrame(function () { d.classList.add('on'); });
+  }
+
   function init() {
     if (raf) return;
     raf = requestAnimationFrame(function () {
@@ -302,6 +449,7 @@
         host.appendChild(ov);
       }
       loadBooks();
+      consentTick();
     });
   }
 
@@ -327,8 +475,39 @@
 
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
   document.addEventListener('click', function (e) {
-    if (e.target.closest && e.target.closest('.bottom-nav-item')) close();
+    if (e.target.closest && e.target.closest('.bottom-nav-item')) { close(); animatePage(); }
   });
+
+  /* согласие с условиями перед оплатой: галочка обязательна */
+  function consentTick() {
+    var pm = document.querySelector('.pay-modal');
+    if (!pm) return;
+    var ok = false;
+    try { ok = sessionStorage.getItem('ml-consent-ok') === '1'; } catch (e) {}
+    var box = pm.querySelector('.ml-consent');
+    if (!box) {
+      box = document.createElement('label');
+      box.className = 'ml-consent';
+      box.innerHTML = '<input type="checkbox"><span class="ml-consent-t">Я согласен с <a href="./terms.html" target="_blank" rel="noopener">Условиями пользования</a> и обработкой данных</span>';
+      var steps = pm.querySelector('.pay-steps');
+      if (steps) steps.insertAdjacentElement('afterend', box);
+      else pm.insertBefore(box, pm.firstChild);
+      var cb = box.querySelector('input');
+      cb.checked = ok;
+      cb.addEventListener('change', function () {
+        try { sessionStorage.setItem('ml-consent-ok', cb.checked ? '1' : '0'); } catch (e) {}
+        syncConsent();
+      });
+    }
+    syncConsent();
+    function syncConsent() {
+      var checked = box.querySelector('input').checked;
+      pm.querySelectorAll('.pay-main-button').forEach(function (btn) {
+        if (checked) { btn.disabled = false; btn.classList.remove('ml-locked'); }
+        else { btn.disabled = true; btn.classList.add('ml-locked'); }
+      });
+    }
+  }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
   try {
