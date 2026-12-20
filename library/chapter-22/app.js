@@ -38,7 +38,13 @@ function premiumActive(value) {
   /* Main app stores Unix seconds; accept milliseconds too for old backups. */
   return (n < 1e12 ? n * 1000 : n) > Date.now();
 }
+/* Parent app sends its live React Premium state when localStorage is isolated
+   by a browser/WebView or when the iframe has a different storage partition. */
+let bridgedPremium = null;
 function isPremium() {
+  if (bridgedPremium && bridgedPremium.premium) {
+    if (!bridgedPremium.until || premiumActive(bridgedPremium.until)) return true;
+  }
   try {
     const p = JSON.parse(localStorage.getItem('ml-profile') || '{}');
     if (premiumActive(p.premiumUntil)) return true;
@@ -441,3 +447,18 @@ window.addEventListener('storage', e => {
 });
 window.addEventListener('focus', refreshPremium);
 window.addEventListener('pageshow', refreshPremium);
+
+/* Premium bridge: only the trusted parent frame can update this signal. */
+window.addEventListener('message', e => {
+  if (window.parent === window || e.source !== window.parent) return;
+  const data = e.data;
+  if (!data || data.ml !== 'premium-state') return;
+  bridgedPremium = {
+    premium: data.premium === true,
+    until: Number(data.until || 0)
+  };
+  refreshPremium();
+});
+try {
+  if (window.parent !== window) window.parent.postMessage({ ml: 'premium-ready' }, '*');
+} catch (e) {}

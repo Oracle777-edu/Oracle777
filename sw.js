@@ -1,9 +1,9 @@
-const CACHE = 'medilingua-v42';
+const CACHE = 'medilingua-v44';
 const CORE = [
   './', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png', './apple-touch-icon.png',
   './assets/fonts.css', './assets/index-CNLlcvpV.css', './assets/index-library-v2.js',
   './assets/nav-drawer.js', './assets/perf-guard.js', './assets/library-nav.css', './assets/ny-promo.js',
-  './terms.html',
+  './assets/library-premium-bridge.js', './terms.html',
   './library/catalog.html', './library/chapters.js', './library/app.js', './library/style.css',
   './library/index.html',
   './library/chapter-2/app.js', './library/chapter-2/style.css',
@@ -33,10 +33,11 @@ self.addEventListener('install', (event) => {
 });
 
 self.addEventListener('activate', (event) => {
-  event.waitUntil(
-    caches.keys().then((keys) => Promise.all(keys.filter((key) => key !== CACHE && key !== CACHE + '-data').map((key) => caches.delete(key))))
-  );
-  self.clients.claim();
+  event.waitUntil((async () => {
+    const keys = await caches.keys();
+    await Promise.all(keys.filter((key) => key !== CACHE && key !== CACHE + '-data').map((key) => caches.delete(key)));
+    await self.clients.claim();
+  })());
 });
 
 self.addEventListener('fetch', (event) => {
@@ -81,6 +82,35 @@ self.addEventListener('fetch', (event) => {
   }
 
   if (url.origin !== self.location.origin) return;
+
+  /* HTML и runtime библиотеки не должны оставаться старыми навсегда:
+     сеть — приоритет, кэш — только offline fallback. Большие data.js
+     в этот блок не входят и по-прежнему загружаются только при открытии главы. */
+  const isHtml = event.request.mode === 'navigate' || /\.html?$/.test(url.pathname) || url.pathname.endsWith('/');
+  const isLibraryRuntime = url.pathname.includes('/library/') && url.pathname.endsWith('/app.js');
+  const isPremiumBridge = url.pathname.endsWith('/assets/library-premium-bridge.js');
+  if (isHtml || isLibraryRuntime || isPremiumBridge) {
+    event.respondWith((async () => {
+      try {
+        const response = await fetch(event.request);
+        if (response && response.ok) {
+          const copy = response.clone();
+          caches.open(CACHE).then((cache) => cache.put(event.request, copy)).catch(() => undefined);
+        }
+        return response;
+      } catch (e) {
+        const cached = await caches.match(event.request);
+        if (cached) return cached;
+        if (event.request.mode === 'navigate') {
+          const shell = await caches.match('./');
+          if (shell) return shell;
+        }
+        return Response.error();
+      }
+    })());
+    return;
+  }
+
   event.respondWith((async () => {
     const cached = await caches.match(event.request);
     const network = fetch(event.request)
@@ -92,7 +122,7 @@ self.addEventListener('fetch', (event) => {
         return response;
       })
       .catch(() => cached || (event.request.mode === 'navigate' ? caches.match('./') : Response.error()));
-    // мгновенно из кеша (если есть), обновление уходит в фон
+    // Статические assets: мгновенно из кеша, обновление в фоне.
     return cached || network;
   })());
 });
