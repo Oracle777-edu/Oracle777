@@ -186,3 +186,44 @@ footer{text-align:center;padding:26px 20px 34px;color:var(--muted);font-size:12p
   .c-card{padding:15px;min-height:140px}
   .c-card strong{font-size:13.5px}
 }
+
+/* ===== Темы основного приложения (data-theme / data-color / data-skin из ml-profile) ===== */
+:root[data-theme=dark]{color-scheme:dark;color:#e7f0ed;background:#101a18;--bg:#101a18;--surface:#182522;--surface-soft:#20312d;--surface-hover:#293c37;--text:#e7f0ed;--text-soft:#bfd0ca;--muted:#91a59f;--border:#2b3d38;--border-strong:#3a5049;--primary:#62c4b2;--primary-dark:#8bd7c8;--primary-soft:#203e37;--blue:#8ba9e2;--blue-soft:#24334a;--orange:#e4a271;--orange-soft:#403126;--red:#ed9296;--red-soft:#41282b;--green:#5ec49a;--green-soft:#1d3833;--shadow:0 4px 20px rgba(0,0,0,.15);--shadow-lg:0 18px 60px rgba(0,0,0,.45)}
+:root[data-theme=dark] .topbar{background:rgba(16,26,24,.92)}
+:root[data-color=pink]{--primary:#b84d7a;--primary-dark:#963c63;--primary-soft:#fbe7f0;--mint:#f5c4d8}
+:root[data-color=chocolate]{--primary:#8b5a3c;--primary-dark:#6e422b;--primary-soft:#f3e6dc;--mint:#e4c4a8}
+:root[data-color=ocean]{--primary:#2f6f9f;--primary-dark:#245777;--primary-soft:#e5f0f8;--mint:#b9d8ed}
+:root[data-color=lavender]{--primary:#7b62a8;--primary-dark:#604b87;--primary-soft:#eee9f7;--mint:#d7c8ef}
+:root[data-color=graphite]{--primary:#475569;--primary-dark:#34404f;--primary-soft:#eef1f5;--mint:#cbd5e1;--border:#dde3ea;--border-strong:#c3ccd8}
+:root[data-color=olive]{--primary:#667a5e;--primary-dark:#4f6149;--primary-soft:#edf2ea;--mint:#c6d4bd;--border:#dde5da;--border-strong:#c2cfba}
+:root[data-color=terracotta]{--primary:#b0603f;--primary-dark:#8d4a2f;--primary-soft:#f9ece5;--mint:#ecc9b6;--border:#efdfd4;--border-strong:#dfc4b2}
+:root[data-theme=dark][data-color=pink]{--primary:#e08fb4;--primary-dark:#f2bad3;--primary-soft:#3a2530;--mint:#8a5670}
+:root[data-theme=dark][data-color=chocolate]{--primary:#d3a17c;--primary-dark:#ecc6a8;--primary-soft:#332823;--mint:#8a6a4e}
+:root[data-theme=dark][data-color=ocean]{--primary:#7fb3dd;--primary-dark:#a9cee9;--primary-soft:#1f2d3a;--mint:#4f7392}
+:root[data-theme=dark][data-color=lavender]{--primary:#ab96d6;--primary-dark:#c8b8e8;--primary-soft:#2c2438;--mint:#6b5a8f}
+:root[data-theme=dark][data-color=graphite]{--primary:#94a3b8;--primary-dark:#cbd5e1;--primary-soft:#232a33;--mint:#566474}
+:root[data-theme=dark][data-color=olive]{--primary:#a3b593;--primary-dark:#c4d3b8;--primary-soft:#242a22;--mint:#5c6a54}
+:root[data-theme=dark][data-color=terracotta]{--primary:#dd9873;--primary-dark:#efb998;--primary-soft:#2d231d;--mint:#8a5c43}
+:root[data-skin=ny][data-theme=light]{color-scheme:light;color:#20364a;background:#f2f7fb;--bg:#f2f7fb;--surface:#ffffff;--surface-soft:#e9f2f7;--surface-hover:#dcebf3;--text:#20364a;--text-soft:#455d6d;--muted:#627d8d;--border:#d2e2eb;--border-strong:#b4cedb;--primary:#23617d;--primary-dark:#174a62;--primary-soft:#deedf4;--mint:#bbdfe5;--blue:#3c739b;--blue-soft:#e0eff8;--orange:#a55c34;--orange-soft:#fff0e5;--red:#a84850;--red-soft:#faeaeb;--shadow:0 12px 35px rgba(37,73,96,.09);--shadow-lg:0 22px 55px rgba(37,73,96,.18)}
+:root[data-skin=ny][data-theme=light] body{background-image:radial-gradient(700px 340px at 88% 0%,rgba(234,190,105,.13),transparent 65%),radial-gradient(560px 420px at 0% 34%,rgba(114,179,204,.15),transparent 65%)}
+:root[data-skin=ny][data-theme=dark]{color-scheme:dark;color:#eef3ff;background:#0d1733;--bg:#0d1733}
+:root[data-skin=anime][data-theme=dark]{color-scheme:dark;color:#eee5f3;background:#17121f;--bg:#17121f;--surface:#241b30;--surface-soft:#30253d;--surface-hover:#3a2b4b;--text:#f3eaf8;--text-soft:#d3c3dc;--muted:#b6a1c1;--border:#4a365b;--border-strong:#674b78;--primary:#f29bc4;--primary-dark:#ffc5dc;--primary-soft:#4b2943;--mint:#745273;--blue:#c2acf7;--blue-soft:#342a4e;--orange:#f4b18c;--orange-soft:#483035;--red:#f5a0ab;--red-soft:#4a2935;--shadow:0 15px 45px rgba(0,0,0,.3);--shadow-lg:0 28px 64px rgba(0,0,0,.48)}
+:root[data-skin=anime][data-theme=dark] body{background-image:radial-gradient(620px 400px at 90% 0%,rgba(180,77,160,.14),transparent 65%),radial-gradient(560px 420px at 0% 35%,rgba(112,83,189,.13),transparent 65%)}
+:root[data-skin=sakura][data-theme=dark]{color-scheme:dark;color:#f4e7ed;background:#1a1218;--bg:#1a1218;--surface:#2a1d26;--surface-soft:#372630;--surface-hover:#45303c;--text:#f7eaf0;--text-soft:#ddc5d0;--muted:#bda1af;--border:#513845;--border-strong:#745162;--primary:#f2a2bd;--primary-dark:#ffd0df;--primary-soft:#4a2939;--mint:#765162;--blue:#e6a2bd;--blue-soft:#412b39;--orange:#f3b29b;--orange-soft:#4a302f;--red:#f7a4ac;--red-soft:#4c2a31;--shadow:0 15px 45px rgba(0,0,0,.3);--shadow-lg:0 28px 64px rgba(0,0,0,.48)}
+:root[data-skin=sakura][data-theme=dark] body{background-image:radial-gradient(640px 380px at 90% 0%,rgba(193,75,113,.13),transparent 65%),radial-gradient(560px 420px at 0% 90%,rgba(134,69,95,.11),transparent 65%)}
+:root[data-font-size=small]{font-size:14px}
+:root[data-font-size=normal]{font-size:16px}
+:root[data-font-size=large]{font-size:18px}
+:root[data-font-style=classic] h1,:root[data-font-style=classic] h2,:root[data-font-style=classic] h3{font-family:Georgia,"Times New Roman",serif}
+:root[data-color=pink] .hero,:root[data-color=pink] .intro{background:linear-gradient(120deg,#963c63,#c96b94)}
+:root[data-color=chocolate] .hero,:root[data-color=chocolate] .intro{background:linear-gradient(120deg,#6e422b,#a8734f)}
+:root[data-color=ocean] .hero,:root[data-color=ocean] .intro{background:linear-gradient(120deg,#245777,#4b8db8)}
+:root[data-color=lavender] .hero,:root[data-color=lavender] .intro{background:linear-gradient(120deg,#604b87,#9279bd)}
+:root[data-color=graphite] .hero,:root[data-color=graphite] .intro{background:linear-gradient(120deg,#34404f,#64748b)}
+:root[data-color=olive] .hero,:root[data-color=olive] .intro{background:linear-gradient(120deg,#4f6149,#87a383)}
+:root[data-color=terracotta] .hero,:root[data-color=terracotta] .intro{background:linear-gradient(120deg,#8d4a2f,#cc8259)}
+:root[data-skin=ny] .hero,:root[data-skin=ny] .intro{background:linear-gradient(120deg,#27637e,#4288a1)}
+/* Встроен в приложение — лишняя «самостоятельная» шапка скрывается */
+html.embedded .brand,html.embedded .back{display:none}
+/* читаемость надписей на градиентных баннерах во всех палитрах (как в основном приложении) */
+.hero .eyebrow,.intro .tag{color:#a7e6d8}

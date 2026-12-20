@@ -1,3 +1,27 @@
+/* ===== Синхронизация темы с основным приложением (ml-profile + атрибуты родителя) ===== */
+(function () {
+  function sync() {
+    var r = document.documentElement, t = null;
+    try { if (window.top !== window.self && window.top.document) t = window.top.document.documentElement; } catch (e) {}
+    var p = {};
+    try { p = JSON.parse(localStorage.getItem('ml-profile') || '{}'); } catch (e) {}
+    r.dataset.theme = (t && t.dataset.theme) || (p.theme === 'dark' ? 'dark' : 'light');
+    r.dataset.color = (t && t.dataset.color) || p.colorScheme || 'jade';
+    var skin = (t && t.dataset.skin) || p.skin || 'default';
+    if (skin && skin !== 'default') r.dataset.skin = skin; else delete r.dataset.skin;
+    if (p.fontSize) r.dataset.fontSize = p.fontSize;
+    if (p.fontStyle) r.dataset.fontStyle = p.fontStyle;
+    if (window.top !== window.self) r.classList.add('embedded');
+  }
+  sync();
+  window.addEventListener('storage', function (e) { if (!e.key || e.key === 'ml-profile') sync(); });
+  try {
+    if (window.top !== window.self && window.top.document) {
+      new MutationObserver(sync).observe(window.top.document.documentElement,
+        { attributes: true, attributeFilter: ['data-theme', 'data-color', 'data-skin', 'data-font-size', 'data-font-style'] });
+    }
+  } catch (e) {}
+})();
 /* MediLingua Library chapter runtime: navigator · tabs · notes · poll · quiz */
 let lang = localStorage.getItem('medilibrary-language') || 'ru';
 const $ = id => document.getElementById(id);
