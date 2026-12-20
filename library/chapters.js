@@ -1,7 +1,7 @@
 const libraryChapters = [
 ["Основы патологии","Fundamentals of Pathology",201,1],
 ["Повреждение и адаптация клеток","Cellular Injury and Adaptation",201,2],
-["Воспаление","Inflammation",16,3],
+["Воспаление","Inflammation",201,3],
 ["Восстановление тканей","Tissue Repair",12,4],
 ["Патология кровообращения","Circulatory Pathology",200,5],
 ["Генетические нарушения","Genetic Disorders",200,6],
