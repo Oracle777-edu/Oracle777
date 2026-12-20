@@ -35,6 +35,9 @@
             '<span>Скидка действует до 2 января · любой тариф за половину цены</span></div>' +
             '<button type="button" class="ny-cta">Выбрать тариф</button>';
           b.querySelector('.ny-cta').addEventListener('click', openPremium);
+          b.addEventListener('click', function (e) {
+            if (e.target === b || b.contains(e.target)) openPremium();
+          });
           host.insertBefore(b, host.firstChild);
         }
       }
