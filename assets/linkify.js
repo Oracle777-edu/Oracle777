@@ -3,7 +3,7 @@
    — ссылки на профиль пользователя (#/admin?u=...) → открывают карточку юзера;
    — @username (например @oracle_777) → открывает Telegram: https://t.me/username. */
 (function () {
-  var ROOT = '.ann-item, .aa-item, .notify-row-text';
+  var ROOT = '.ann-item, .aa-item, .notify-row-text, .bell-note';
 
   var URL_RE = new RegExp(
     '((?<![@\\w.-])https?:\\/\\/[^\\s<>"\']+)' +

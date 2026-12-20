@@ -21,20 +21,65 @@ const CORE = [
 ];
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(CORE)).catch(() => undefined));
+  event.waitUntil(
+    caches.open(CACHE).then(async (cache) => {
+      const hasShell = await cache.match('./');
+      /* кеш уже есть — ничего не перекачиваем (без churn); файлы обновятся сами в фоне */
+      if (hasShell) return undefined;
+      return cache.addAll(CORE).catch(() => undefined);
+    })
+  );
   self.skipWaiting();
 });
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys().then((keys) => Promise.all(keys.filter((key) => key !== CACHE).map((key) => caches.delete(key))))
+    caches.keys().then((keys) => Promise.all(keys.filter((key) => key !== CACHE && key !== CACHE + '-data').map((key) => caches.delete(key))))
   );
   self.clients.claim();
 });
 
 self.addEventListener('fetch', (event) => {
-  if (event.request.method !== 'GET') return;
+  const method = event.request.method;
+  if (method !== 'GET' && method !== 'POST') return;
   const url = new URL(event.request.url);
+
+  /* ---- данные приложения (textdb): кэш с TTL 30с, запись сбрасывает кэш ---- */
+  if (url.hostname === 'textdb.dev') {
+    const cacheP = caches.open(CACHE + '-data');
+    if (method !== 'GET') {
+      event.respondWith(fetch(event.request).then(async (resp) => {
+        if (resp && resp.ok) {
+          try { const c = await cacheP; await c.delete(event.request.url); } catch (e) {}
+        }
+        return resp;
+      }));
+      return;
+    }
+    event.respondWith((async () => {
+      try {
+        const c = await cacheP;
+        const cached = await c.match(event.request);
+        if (cached) {
+          const ts = Number(cached.headers.get('x-ts') || 0);
+          if (Date.now() - ts < 30000) return cached; /* свежий — мгновенно */
+        }
+        const resp = await fetch(event.request);
+        if (resp && resp.ok) {
+          const buf = await resp.clone().arrayBuffer();
+          const headers = new Headers(resp.headers);
+          headers.set('x-ts', String(Date.now()));
+          c.put(event.request, new Response(buf, { status: resp.status, statusText: resp.statusText, headers })).catch(() => {});
+        }
+        return resp;
+      } catch (e) {
+        try { const c = await cacheP; const hit = await c.match(event.request); if (hit) return hit; } catch (e2) {}
+        return Response.error();
+      }
+    })());
+    return;
+  }
+
   if (url.origin !== self.location.origin) return;
   event.respondWith((async () => {
     const cached = await caches.match(event.request);
