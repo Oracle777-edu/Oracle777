@@ -1,8 +1,8 @@
-const CACHE = 'medilingua-v41';
+const CACHE = 'medilingua-v42';
 const CORE = [
   './', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png', './apple-touch-icon.png',
   './assets/fonts.css', './assets/index-CNLlcvpV.css', './assets/index-library-v2.js',
-  './assets/nav-drawer.js', './assets/library-nav.css', './assets/ny-promo.js',
+  './assets/nav-drawer.js', './assets/perf-guard.js', './assets/library-nav.css', './assets/ny-promo.js',
   './terms.html',
   './library/catalog.html', './library/chapters.js', './library/app.js', './library/style.css',
   './library/index.html',

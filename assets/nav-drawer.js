@@ -517,6 +517,11 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
   try {
-    new MutationObserver(init).observe(document.documentElement, { childList: true, subtree: true });
+    /* перестроение меню по реакт-перерисовкам — с дебаунсом, чтобы не тормозить DOM */
+    var initTimer = 0;
+    new MutationObserver(function () {
+      if (initTimer) return;
+      initTimer = setTimeout(function () { initTimer = 0; init(); }, 250);
+    }).observe(document.documentElement, { childList: true, subtree: true });
   } catch (e) {}
 })();
