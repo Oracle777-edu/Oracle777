@@ -190,10 +190,14 @@
     nav.querySelectorAll('.drawer-chev').forEach(function (n) { n.remove(); });
     nav.querySelectorAll('.drawer-sep, .drawer-xrow, .drawer-ny, .drawer-theme').forEach(function (n) { n.remove(); });
 
+    /* цветной чип у всех разделов — даже если у них нет подразделов */
+    Object.keys(LABEL).forEach(function (id) {
+      var el = sectionItem(id);
+      if (el) el.dataset.sec = id;
+    });
     Object.keys(TREE).forEach(function (id) {
       var item = sectionItem(id), kids = TREE[id];
       if (!item) return;
-      item.dataset.sec = id;
       if (!kids || !kids.length) return;
       var box = document.createElement('div');
       box.className = 'drawer-children';
