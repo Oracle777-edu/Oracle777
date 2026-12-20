@@ -27,6 +27,25 @@
         header.appendChild(b);
         b.addEventListener('click', function (e) { e.stopPropagation(); toggle(); });
       }
+      // профиль сверху ящика, как в Telegram: фото, имя и «Личный кабинет»
+      var nav = document.querySelector('.bottom-nav');
+      var sideP = document.querySelector('.side-profile');
+      if (nav && sideP && !document.querySelector('.drawer-profile')) {
+        var dp = document.createElement('div');
+        dp.className = 'drawer-profile';
+        dp.setAttribute('role', 'button');
+        dp.setAttribute('tabindex', '0');
+        dp.innerHTML = sideP.innerHTML;
+        dp.addEventListener('click', function () {
+          close();
+          var items = nav.querySelectorAll('.bottom-nav-item');
+          for (var i = 0; i < items.length; i++) {
+            var t = items[i].textContent || '';
+            if (t.indexOf('Профиль') >= 0 || t.indexOf('Profile') >= 0) { items[i].click(); break; }
+          }
+        });
+        nav.insertBefore(dp, nav.firstChild);
+      }
       var host = document.querySelector('.app-shell') || document.body;
       var ov = document.querySelector('.nav-overlay');
       if (!ov) {

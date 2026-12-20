@@ -1,5 +1,5 @@
-const CACHE = 'medilingua-v35-fast';
-const CORE = ['./', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png', './apple-touch-icon.png', './assets/fonts.css'];
+const CACHE = 'medilingua-v36-fast';
+const CORE = ['./', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png', './apple-touch-icon.png', './assets/fonts.css', './assets/index-CNLlcvpV.css', './assets/index-library-v2.js'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(CORE)).catch(() => undefined));
