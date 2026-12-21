@@ -28,6 +28,32 @@
 <div class="hud"><span class="badge">ML-058</span><span id="state" role="status">Загрузка 3D…</span></div>
 <div id="hint">Перетащите модель · колесо для масштаба</div>
 <div id="fallback" role="status"><div><strong>3D недоступен</strong><p>Показан запасной портрет. Клинический диалог продолжается без 3D.</p></div></div>
+<script>
+(function () {
+  const translations = {
+    ru: ['Интерактивная 3D-модель вымышленного пациента ML-058', 'Загрузка 3D…', '3D готов', 'Запасной режим', 'Перетащите модель · колесо для масштаба', '3D недоступен', 'Показан запасной портрет. Клинический диалог продолжается без 3D.'],
+    uz: ['ML-058 xayoliy bemorning interaktiv 3D modeli', '3D yuklanmoqda…', '3D tayyor', 'Zaxira rejimi', 'Modelni aylantiring · masshtab uchun g‘ildirakdan foydalaning', '3D mavjud emas', 'Zaxira portreti ko‘rsatilmoqda. Klinik muloqot 3D siz davom etadi.'],
+    en: ['Interactive 3D model of fictional patient ML-058', 'Loading 3D…', '3D ready', 'Fallback mode', 'Drag to rotate · scroll to zoom', '3D unavailable', 'A fallback portrait is shown. The clinical dialogue continues without 3D.'],
+    de: ['Interaktives 3D-Modell des fiktiven Patienten ML-058', '3D wird geladen…', '3D bereit', 'Ersatzmodus', 'Ziehen zum Drehen · Scrollen zum Zoomen', '3D nicht verfügbar', 'Ein Ersatzporträt wird angezeigt. Der klinische Dialog läuft ohne 3D weiter.']
+  };
+  const lang = new URLSearchParams(location.search).get('lang');
+  const words = translations[lang] || translations.ru;
+  document.documentElement.lang = translations[lang] ? lang : 'ru';
+  document.getElementById('stage').setAttribute('aria-label', words[0]);
+  document.getElementById('hint').textContent = words[4];
+  document.querySelector('#fallback strong').textContent = words[5];
+  document.querySelector('#fallback p').textContent = words[6];
+  const state = document.getElementById('state');
+  function updateState() {
+    const ready = document.documentElement.dataset.ready;
+    const next = ready === 'true' ? words[2] : ready === 'error' ? words[3] : words[1];
+    if (state.textContent !== next) state.textContent = next;
+  }
+  new MutationObserver(updateState).observe(document.documentElement, { attributes: true, attributeFilter: ['data-ready'] });
+  new MutationObserver(updateState).observe(state, { childList: true, characterData: true, subtree: true });
+  updateState();
+})();
+</script>
 <!-- These are local classic scripts so the module also works with sandbox="allow-scripts". -->
 <script src="./vendor/patient-model.js"></script>
 <script src="./vendor/patient-model-lite.js"></script>

@@ -37,6 +37,7 @@
     });
   }
   function close() {
+    document.body.classList.remove('notifications-open');
     if (!panel) return;
     var p = panel; panel = null;
     p.classList.remove('on');
@@ -63,6 +64,7 @@
       '<div class="bp-head"><b>🔔 Уведомления</b><button type="button" class="bp-x" aria-label="Закрыть">×</button></div>' +
       '<div class="bp-body"><div class="bp-load">Загрузка…</div></div>';
     document.body.appendChild(panel);
+    document.body.classList.add('notifications-open');
     panelOpenedAt = Date.now();
     var viewport = viewportSize();
     var r = bell.getBoundingClientRect();
