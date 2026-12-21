@@ -1,12 +1,12 @@
-const CACHE = 'medilingua-v52';
+const CACHE = 'medilingua-v53';
 const CORE = [
   './', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png', './apple-touch-icon.png',
-  './assets/fonts.css', './assets/index-CNLlcvpV.css', './assets/index-library-v2.js', './assets/index-library-v2.js?v=52',
+  './assets/fonts.css', './assets/index-CNLlcvpV.css', './assets/index-library-v2.js', './assets/index-library-v2.js?v=53',
   './assets/nav-drawer.js', './assets/perf-guard.js', './assets/library-nav.css', './assets/notify-panel.js', './assets/ny-promo.js',
   './assets/redesign.css', './assets/redesign.js',
   './assets/nav-drawer.js?v=49', './assets/ny-promo.js?v=48', './assets/notify-panel.js?v=49', './assets/library-nav.css?v=49',
   './assets/redesign.css?v=49', './assets/redesign.js?v=52',
-  './assets/notify-panel.js?v=50', './assets/aqua-theme.css?v=50', './assets/aqua-site.js?v=52', './assets/aqua-refresh.css?v=52', './assets/aqua-lab-modes.css?v=52',
+  './assets/notify-panel.js?v=50', './assets/aqua-theme.css?v=50', './assets/aqua-site.js?v=52', './assets/aqua-refresh.css?v=52', './assets/aqua-lab-modes.css?v=52', './assets/profile-ad.css?v=53',
   './assets/library-premium-bridge.js', './terms.html', './3d.html',
   './assets/patient-ml058-promo.webp',
   './assets/patient3d-app-DnE_5uns.js', './assets/patient3d-lab-DaZXbmkL.css',
@@ -92,6 +92,9 @@ self.addEventListener('fetch', (event) => {
   }
 
   if (url.origin !== self.location.origin) return;
+
+  /* Let the browser handle video range requests directly; do not cache partial responses. */
+  if (url.pathname.endsWith('/media/profile-ad-silent.mp4')) return;
 
   /* HTML и runtime библиотеки не должны оставаться старыми навсегда:
      сеть — приоритет, кэш — только offline fallback. Большие data.js
