@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MediLingua · Avatar prototype</title>
+<style>
+  :root { font-family: Inter, ui-sans-serif, system-ui, sans-serif; color: #19332f; background: #f4f7f6; }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; background: radial-gradient(circle at 90% 0, #e1f1eb, transparent 38%), #f4f7f6; }
+  main { max-width: 1120px; margin: 0 auto; padding: 34px 22px 50px; }
+  header { display: flex; justify-content: space-between; gap: 20px; align-items: end; margin-bottom: 24px; }
+  .eyebrow { color: #176b63; font-size: 11px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
+  h1 { margin: 7px 0 8px; font-size: clamp(27px, 4vw, 42px); letter-spacing: -1.4px; }
+  header p { margin: 0; color: #748681; font-size: 14px; }
+  .tracks { display: flex; gap: 7px; flex-wrap: wrap; justify-content: end; }
+  .track { padding: 7px 10px; border-radius: 999px; background: #e2f2ed; color: #176b63; font-size: 11px; font-weight: 800; white-space: nowrap; }
+  .track.en { background: #eaf0fb; color: #4b6faf; }
+  .workspace { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(260px, .65fr); gap: 18px; align-items: start; }
+  .stage-card, .controls { border: 1px solid #e0e9e5; border-radius: 20px; background: #fff; box-shadow: 0 8px 30px rgba(24,61,53,.06); overflow: hidden; }
+  .stage-card { position: relative; min-height: 480px; }
+  iframe { display: block; width: 100%; height: 480px; border: 0; background: #e8f1ee; }
+  .stage-note { position: absolute; left: 16px; bottom: 14px; padding: 7px 10px; border-radius: 9px; background: rgba(255,255,255,.82); color: #52716a; font-size: 11px; pointer-events: none; }
+  .controls { padding: 22px; }
+  .controls h2 { margin: 0 0 6px; font-size: 19px; }
+  .controls > p { margin: 0 0 20px; color: #748681; font-size: 12px; line-height: 1.5; }
+  .control { margin-top: 16px; }
+  .control label { display: block; margin-bottom: 7px; color: #52716a; font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; }
+  select, input[type="text"] { width: 100%; min-height: 42px; padding: 0 11px; border: 1px solid #cad9d3; border-radius: 10px; background: #fff; color: #19332f; font: inherit; font-size: 13px; }
+  input[type="range"] { width: 100%; accent-color: #176b63; }
+  .buttons { display: flex; flex-wrap: wrap; gap: 7px; }
+  button { min-height: 38px; padding: 0 12px; border: 1px solid #cad9d3; border-radius: 9px; background: #fff; color: #245b51; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
+  button:hover { background: #edf7f3; }
+  button.primary { border-color: #176b63; background: #176b63; color: #fff; }
+  button.primary:hover { background: #0e514b; }
+  #status { min-height: 20px; margin-top: 18px; color: #176b63; font-size: 12px; }
+  .protocol { margin-top: 18px; padding: 14px; border-radius: 12px; background: #f0f5f3; color: #52716a; font-size: 11px; line-height: 1.55; }
+  code { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; color: #245b51; }
+  @media (max-width: 760px) { main { padding: 24px 14px 36px; } header { display: block; } .tracks { justify-content: start; margin-top: 16px; } .workspace { grid-template-columns: 1fr; } .stage-card, iframe { min-height: 390px; height: 390px; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div><span class="eyebrow">MediLingua · Module prototype</span><h1>3D пациент</h1><p>Один модуль для FSP и USMLE. Приложение управляет, модуль только показывает.</p></div>
+    <div class="tracks"><span class="track">FSP · Deutsch</span><span class="track en">USMLE · English</span></div>
+  </header>
+  <div class="workspace">
+    <section class="stage-card" aria-label="3D avatar preview">
+      <iframe id="avatar" src="./index.html" title="3D пациент" sandbox="allow-scripts"></iframe>
+      <span class="stage-note">Локальный Three.js · fallback при ошибке WebGL</span>
+    </section>
+    <aside class="controls">
+      <h2>Управление модулем</h2>
+      <p>Это демо протокола <code>postMessage</code>. В приложении эти команды будут приходить из диалога и озвучки.</p>
+      <div class="control"><label for="emotion">Эмоция</label><select id="emotion"><option value="neutral">neutral · нейтральная</option><option value="worried">worried · тревожная</option><option value="pain">pain · боль</option><option value="irritated">irritated · раздражение</option><option value="relieved">relieved · облегчение</option></select></div>
+      <div class="control"><label>Жест</label><div class="buttons"><button data-gesture="nod">Кивок</button><button data-gesture="shake_head">Покачать головой</button><button data-gesture="hand_to_chest">Рука к груди</button><button data-gesture="hand_to_abdomen">Рука к животу</button></div></div>
+      <div class="control"><label for="mouth">Открытость рта</label><input id="mouth" type="range" min="0" max="1" step="0.01" value="0"></div>
+      <div class="control"><label for="character">Персонаж</label><select id="character"><option value="older_man">Мужчина, 58 лет</option><option value="woman">Женщина</option><option value="young_man">Молодой мужчина</option></select></div>
+      <div class="control"><label for="phrase">Демо речи</label><input id="phrase" type="text" value="How are you feeling today?"><div class="buttons" style="margin-top:8px"><button class="primary" id="speak">Говорить</button><button id="stop">Тишина</button></div></div>
+      <div id="status" role="status" aria-live="polite">Ожидание готовности…</div>
+      <div class="protocol"><strong>Протокол:</strong> <code>ready</code>, <code>setEmotion</code>, <code>mouth 0…1</code>, <code>gesture</code>, <code>setCharacter</code>. Модуль отправляет <code>error</code> при сбое.</div>
+    </aside>
+  </div>
+</main>
+<script>
+  const frame = document.getElementById('avatar');
+  const status = document.getElementById('status');
+  let ready = false;
+  const queue = [];
+  function send(type, value) {
+    const message = { type, value };
+    if (ready) frame.contentWindow.postMessage(message, '*');
+    else queue.push(message);
+  }
+  window.addEventListener('message', (event) => {
+    if (event.source !== frame.contentWindow) return;
+    if (!event.data || typeof event.data.type !== 'string') return;
+    if (event.data.type === 'ready') {
+      ready = true; status.textContent = 'Модуль готов · команды отправляются';
+      while (queue.length) frame.contentWindow.postMessage(queue.shift(), '*');
+    } else if (event.data.type === 'error') {
+      status.textContent = 'Запасной портрет: ' + event.data.value;
+    }
+  });
+  document.getElementById('emotion').addEventListener('change', (event) => send('setEmotion', event.target.value));
+  document.getElementById('mouth').addEventListener('input', (event) => send('mouth', Number(event.target.value)));
+  document.getElementById('character').addEventListener('change', (event) => send('setCharacter', event.target.value));
+  document.querySelectorAll('[data-gesture]').forEach((button) => button.addEventListener('click', () => send('gesture', button.dataset.gesture)));
+  document.getElementById('stop').addEventListener('click', () => { speechSynthesis.cancel(); send('mouth', 0); status.textContent = 'Речь остановлена'; });
+  document.getElementById('speak').addEventListener('click', () => {
+    if (!('speechSynthesis' in window)) { status.textContent = 'Синтез речи недоступен — используйте ползунок рта'; return; }
+    speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(document.getElementById('phrase').value);
+    utterance.lang = 'en-US'; utterance.rate = 0.9;
+    utterance.onstart = () => {
+      status.textContent = 'Демо голоса · движение рта приблизительное';
+      const started = performance.now();
+      const timer = setInterval(() => {
+        if (!speechSynthesis.speaking || performance.now() - started > 15000) { clearInterval(timer); send('mouth', 0); return; }
+        send('mouth', 0.15 + Math.abs(Math.sin((performance.now() - started) / 95)) * 0.7);
+      }, 33);
+    };
+    utterance.onend = utterance.onerror = () => send('mouth', 0);
+    speechSynthesis.speak(utterance);
+  });
+</script>
+</body>
+</html>

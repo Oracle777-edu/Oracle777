@@ -1,0 +1,6 @@
+import{c as n,u as t,j as e,Z as c,J as o,a6 as r,g as d}from"./index-CMG83ttg.js";import{A as u}from"./award-C--vSBPr.js";/**
+ * @license lucide-react v0.468.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */const b=n("BookMarked",[["path",{d:"M10 2v8l3-3 3 3V2",key:"sqw3rj"}],["path",{d:"M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20",key:"k3hazp"}]]),g=[{id:"german",label:"Немецкий",subtitle:"12 800 слов и фраз · A1–C1",icon:c},{id:"english",label:"Медицинский английский",subtitle:"7 800 клинических единиц · B1–C1",icon:o},{id:"generalEnglish",label:"Общий английский",subtitle:"B1–C1 · 10 800 единиц",icon:r},{id:"ielts",label:"IELTS",subtitle:"Academic & General · мок-экзамен",icon:u},{id:"russian",label:"Русский язык",subtitle:"A1–B1 · фразы с озвучкой RU/UZ",icon:b}];function x(){const{page:s,setPage:i}=t();return e.jsx("div",{className:"language-switcher","aria-label":"Языковые разделы",children:g.map(a=>{const l=a.icon;return e.jsxs("button",{className:d(s===a.id&&"active"),onClick:()=>i(a.id),children:[e.jsx(l,{size:18}),e.jsxs("span",{children:[e.jsx("strong",{children:a.label}),e.jsx("small",{children:a.subtitle})]})]},a.id)})})}export{b as B,x as L};

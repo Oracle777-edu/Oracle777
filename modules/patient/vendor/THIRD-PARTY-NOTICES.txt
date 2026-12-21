@@ -1,0 +1,12 @@
+MediLingua ML-058 patient module — third-party notices
+
+Three.js r170, GLTFLoader, OrbitControls and MeshoptDecoder
+----------------------------------------------------------
+Copyright © 2010-2024 three.js authors
+Distributed under the MIT License. See LICENSE in this directory.
+Source: https://github.com/mrdoob/three.js
+
+The patient model and its embedded textures are separate CC0 assets.
+See ../LICENSE_medilingua_patient.txt and ../CC0-1.0.txt for credits,
+source assets and the full CC0 dedication. The model is fictional and
+contains no real patient records.

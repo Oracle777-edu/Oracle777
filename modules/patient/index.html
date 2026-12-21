@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>MediLingua · ML-058 3D patient</title>
+<style>
+  :root { color-scheme: light; font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+  * { box-sizing: border-box; }
+  html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; background: #e8f1ee; }
+  body { color: #183b35; }
+  #stage { position: absolute; inset: 0; }
+  #stage canvas { display: block; width: 100%; height: 100%; outline: none; touch-action: none; }
+  .hud { position: absolute; z-index: 2; top: 14px; left: 14px; display: flex; align-items: center; gap: 8px; pointer-events: none; }
+  .badge { display: inline-flex; align-items: center; padding: 6px 9px; border: 1px solid rgba(23,107,99,.16); border-radius: 999px; background: rgba(255,255,255,.88); color: #176b63; font-size: 10px; font-weight: 800; letter-spacing: .08em; }
+  #state { padding: 6px 9px; border-radius: 999px; background: rgba(255,255,255,.82); color: #52716a; font-size: 11px; }
+  #hint { position: absolute; z-index: 2; right: 14px; bottom: 12px; padding: 6px 9px; border-radius: 8px; background: rgba(255,255,255,.78); color: #66807a; font-size: 10px; pointer-events: none; }
+  #fallback { position: absolute; inset: 0; z-index: 3; display: none; place-items: center; padding: 24px; background: #e8f1ee; text-align: center; }
+  #fallback.visible { display: grid; }
+  #fallback strong { display: block; font-size: 17px; }
+  #fallback p { max-width: 300px; margin: 8px 0 0; color: #66807a; font-size: 12px; line-height: 1.5; }
+  @media (max-width: 520px) { .hud { top: 10px; left: 10px; } #hint { right: 10px; bottom: 9px; left: 10px; text-align: center; } }
+  @media (prefers-reduced-motion: reduce) { #hint { display: none; } }
+</style>
+</head>
+<body>
+<div id="stage" role="img" aria-label="Интерактивная 3D-модель вымышленного пациента ML-058"></div>
+<div class="hud"><span class="badge">ML-058</span><span id="state" role="status">Загрузка 3D…</span></div>
+<div id="hint">Перетащите модель · колесо для масштаба</div>
+<div id="fallback" role="status"><div><strong>3D недоступен</strong><p>Показан запасной портрет. Клинический диалог продолжается без 3D.</p></div></div>
+<!-- These are local classic scripts so the module also works with sandbox="allow-scripts". -->
+<script src="./vendor/patient-model.js"></script>
+<script src="./vendor/patient-model-lite.js"></script>
+<script src="./vendor/patient-viewer.js"></script>
+</body>
+</html>
