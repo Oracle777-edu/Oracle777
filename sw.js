@@ -1,4 +1,4 @@
-const CACHE = 'medilingua-v57';
+const CACHE = 'medilingua-v58';
 const CORE = [
   './', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png', './apple-touch-icon.png',
   './assets/fonts.css', './assets/index-CNLlcvpV.css', './assets/index-library-v2.js', './assets/index-library-v2.js?v=54',

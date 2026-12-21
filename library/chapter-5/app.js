@@ -176,8 +176,8 @@ function termRe() {
 function hl(s) {
   const e = esc(s);
   const r = termRe();
-  return e.replace(r.ru, (m, a, b) => '<span class="term">' + a + (b || '') + '</span>')
-          .replace(r.en, (m, a, b) => '<span class="term">' + a + (b || '') + '</span>');
+  return e.replace(r.ru, m => '<span class="term">' + m + '</span>')
+          .replace(r.en, m => '<span class="term">' + m + '</span>');
 }
 function splitSentences(p) {
   const arr = String(p).match(/[^.!?]+[.!?]+["»']?|[^.!?]+$/g) || [String(p)];
