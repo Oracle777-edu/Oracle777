@@ -1,0 +1,62 @@
+MediLingua ML-058 | Character asset license
+=========================================
+
+Applies to medilingua_patient.glb, its embedded textures, and the supplied
+preview render. ML-058 is a fictional 58-year-old adult. The character is
+not a scan or likeness of a real patient and contains no patient records.
+
+CC0 1.0 Universal
+-----------------
+To the extent that copyright or related rights apply to the original
+contributions in this character package, they are dedicated to the public
+domain under CC0 1.0 Universal. The underlying graphical assets listed
+below are also distributed under CC0.
+
+You may commercially use, copy, adapt, render, embed and redistribute the
+character with your product, including proprietary and offline products.
+Attribution is appreciated but not required by CC0. The package is provided
+without warranty. No trademark rights or endorsement are granted.
+
+Full legal text: CC0-1.0.txt (next to this file)
+https://creativecommons.org/publicdomain/zero/1.0/
+
+Asset sources and modifications
+-------------------------------
+1. MakeHuman core graphical assets (CC0): human topology, UVs, joint
+   landmarks, skin weights, age/body shape targets and facial expressions.
+   Credits: the MakeHuman contributors, including Manuel Bastioni,
+   Data Collection AB, Joel Palmius and Jonas Hauquier.
+   https://github.com/makehumancommunity/makehuman
+   https://github.com/makehumancommunity/makehuman/blob/master/LICENSE.ASSETS.md
+
+2. MakeHuman System Assets pack (CC0): male_casualsuit01, shoes01,
+   short04, eyebrow001, high-poly eyes, brown eye texture, teeth_base,
+   tongue01 and the middle-aged skin atlas.
+   https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html
+
+3. Skins 02 pack (CC0): Jartur69's old Slavic male skin with stubble.
+   Used as a blended skin base for the fictional character.
+   https://static.makehumancommunity.org/assets/assetpacks/skins02.html
+
+4. Sitting pose by SweetAn008 / Sweetan and Data Collection AB (CC0),
+   from the Poses 01 pack. Adapted into the seated rest transforms;
+   no animation clip is included. Feet, thigh angles, wrist orientation,
+   arm placement and fingers have been adjusted for this individual.
+   https://static.makehumancommunity.org/assets/assetpacks/poses01.html
+
+5. Original synthetic portrait artwork created for this project. Facial
+   features, age details, skin micro-normal detail and graying hair were
+   registered and baked into the character's 3D texture coordinates.
+   No user photograph, real patient's image or live camera input was used.
+
+Other adaptations: customized proportions; shirt and denim recoloring;
+pose-space tailoring; semantic joint names; facial blend shapes; packed
+PBR materials and self-contained glTF 2.0 binary export.
+
+The independent viewer code, Three.js, React, icons and fonts are not part
+of this character dedication. See THIRD-PARTY-NOTICES.txt in the app root
+for their notices. No MakeHuman application code is included in the GLB.
+
+Кратко: модель и её превью можно использовать в коммерческих приложениях,
+изменять, встраивать и распространять по условиям CC0 1.0. Персонаж
+вымышленный. Файлы не содержат данных реального пациента.

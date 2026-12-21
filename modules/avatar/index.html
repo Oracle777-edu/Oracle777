@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>MediLingua · 3D patient</title>
+<style>
+  :root { color-scheme: light; font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+  * { box-sizing: border-box; }
+  html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; background: #e8f1ee; }
+  body { color: #183b35; }
+  #stage { position: absolute; inset: 0; }
+  #stage canvas { display: block; width: 100%; height: 100%; outline: none; }
+  .hud { position: absolute; z-index: 2; top: 16px; left: 16px; display: flex; align-items: center; gap: 8px; pointer-events: none; }
+  .badge { display: inline-flex; align-items: center; gap: 6px; padding: 7px 10px; border: 1px solid rgba(23,107,99,.16); border-radius: 999px; background: rgba(255,255,255,.82); box-shadow: 0 5px 18px rgba(24,61,53,.08); font-size: 10px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; backdrop-filter: blur(8px); }
+  .badge::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: #36a58e; box-shadow: 0 0 0 3px rgba(54,165,142,.13); }
+  #state { font-size: 11px; color: #52716a; }
+  #fallback { position: absolute; inset: 0; z-index: 3; display: none; place-items: center; padding: 24px; background: radial-gradient(circle at 50% 30%, #f8fbfa 0, #e8f1ee 72%); text-align: center; }
+  #fallback.visible { display: grid; }
+  .fallback-card { max-width: 340px; }
+  .fallback-card svg { width: min(220px, 58vw); height: auto; display: block; margin: 0 auto 14px; filter: drop-shadow(0 12px 18px rgba(24,61,53,.12)); }
+  .fallback-card strong { display: block; font-size: 17px; }
+  .fallback-card p { margin: 7px 0 0; color: #66807a; font-size: 12px; line-height: 1.5; }
+  #debug { position: absolute; z-index: 4; right: 12px; bottom: 12px; left: 12px; display: none; padding: 12px; border: 1px solid rgba(23,107,99,.16); border-radius: 14px; background: rgba(255,255,255,.94); box-shadow: 0 10px 30px rgba(24,61,53,.14); backdrop-filter: blur(10px); }
+  #debug.visible { display: block; }
+  .debug-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .debug-row + .debug-row { margin-top: 8px; }
+  .debug-row label { font-size: 11px; font-weight: 700; color: #52716a; }
+  button, select, input { font: inherit; }
+  button, select { min-height: 30px; padding: 4px 9px; border: 1px solid #cadbd5; border-radius: 8px; background: #fff; color: #245b51; font-size: 11px; cursor: pointer; }
+  button:hover, select:hover { background: #edf7f3; }
+  input[type="range"] { width: 120px; accent-color: #176b63; }
+  @media (max-width: 520px) { .hud { top: 10px; left: 10px; } .badge { font-size: 9px; padding: 6px 8px; } #state { font-size: 10px; } #debug { right: 8px; bottom: 8px; left: 8px; } }
+  @media (prefers-reduced-motion: reduce) { .badge::before { box-shadow: none; } }
+</style>
+</head>
+<body>
+<div id="stage" role="img" aria-label="Стилизованный 3D-пациент MediLingua"></div>
+<div class="hud"><span class="badge">3D patient</span><span id="state">Загрузка…</span></div>
+<div id="fallback" role="status">
+  <div class="fallback-card">
+    <svg viewBox="0 0 240 240" aria-hidden="true">
+      <circle cx="120" cy="120" r="104" fill="#dcebe6"/>
+      <path d="M49 211c8-48 33-70 71-70s63 22 71 70" fill="#6b918a"/>
+      <ellipse cx="120" cy="105" rx="60" ry="72" fill="#d6a17f"/>
+      <path d="M60 91c2-48 28-69 62-69 38 0 61 25 60 70-13-7-23-24-27-37-20 18-48 24-95 20z" fill="#51443d"/>
+      <ellipse cx="94" cy="105" rx="7" ry="9" fill="#fff"/><ellipse cx="146" cy="105" rx="7" ry="9" fill="#fff"/>
+      <circle cx="95" cy="106" r="3.5" fill="#263d38"/><circle cx="145" cy="106" r="3.5" fill="#263d38"/>
+      <path d="M84 84q10-7 20 0M136 84q10-7 20 0" fill="none" stroke="#51443d" stroke-width="5" stroke-linecap="round"/>
+      <path d="M120 108l-5 19h10" fill="none" stroke="#b77f62" stroke-width="3" stroke-linecap="round"/>
+      <path d="M98 148q22 14 44 0" fill="none" stroke="#9b5e55" stroke-width="5" stroke-linecap="round"/>
+    </svg>
+    <strong>3D unavailable</strong>
+    <p>Показан запасной портрет. Диалог и обучение продолжаются без 3D.</p>
+  </div>
+</div>
+<div id="debug" aria-label="Avatar debug controls">
+  <div class="debug-row"><label>Эмоция</label><select id="emotion"><option value="neutral">neutral</option><option value="worried">worried</option><option value="pain">pain</option><option value="irritated">irritated</option><option value="relieved">relieved</option></select><label>Жест</label><select id="gesture"><option value="">—</option><option value="nod">nod</option><option value="shake_head">shake_head</option><option value="hand_to_chest">hand_to_chest</option><option value="hand_to_abdomen">hand_to_abdomen</option></select></div>
+  <div class="debug-row"><label for="mouth">Рот</label><input id="mouth" type="range" min="0" max="1" step="0.01" value="0"><label for="character">Персонаж</label><select id="character"><option value="older_man">older man</option><option value="woman">woman</option><option value="young_man">young man</option></select></div>
+</div>
+<script src="./vendor/three.min.js"></script>
+<script>
+/* MediLingua avatar module. No network assets, no medical state: the parent
+   application sends commands and the module only renders them. */
+const stage = document.getElementById('stage');
+const fallback = document.getElementById('fallback');
+const stateLabel = document.getElementById('state');
+const debug = document.getElementById('debug');
+const params = new URLSearchParams(location.search);
+if (params.get('debug') === '1') debug.classList.add('visible');
+let sentReady = false;
+function post(message) { if (window.parent !== window) window.parent.postMessage(message, '*'); }
+function fail(message) {
+  stage.style.display = 'none';
+  fallback.classList.add('visible');
+  stateLabel.textContent = 'Запасной режим';
+  document.documentElement.dataset.ready = 'error';
+  post({ type: 'error', value: message || 'Avatar renderer unavailable' });
+}
+function boot() {
+  if (!window.THREE) { fail('Three.js could not be loaded'); return; }
+  try { start(window.THREE); }
+  catch (error) { fail('WebGL is unavailable'); }
+}
+function start(THREE) {
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color('#e4efec');
+  const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 100);
+  camera.position.set(0, 2.65, 8.4);
+  camera.lookAt(0, 2.05, 0);
+  let renderer;
+  try { renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'low-power' }); }
+  catch (error) { fail('WebGL is unavailable'); return; }
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.08;
+  stage.appendChild(renderer.domElement);
+  renderer.domElement.setAttribute('aria-label', 'Интерактивный 3D-пациент');
+
+  const sphereGeo = new THREE.SphereGeometry(1, 18, 12);
+  const boxGeo = new THREE.BoxGeometry(1, 1, 1);
+  const cylinderGeo = new THREE.CylinderGeometry(1, 1, 1, 14);
+  const capsuleGeo = new THREE.CapsuleGeometry(1, 1, 4, 10);
+  const material = (color, roughness = 0.82) => new THREE.MeshStandardMaterial({ color, roughness, metalness: 0 });
+  const skin = material('#d3a07e');
+  const skinDark = material('#b87e64');
+  const hair = material('#51443d');
+  const shirt = material('#66877f');
+  const shirtDark = material('#4e6e67');
+  const white = material('#f7fbf8', 0.65);
+  const dark = material('#243b37', 0.7);
+  const lip = material('#a96860');
+  const wood = material('#a58e78');
+  const leaf = material('#6d9b78');
+  function add(geometry, mat, parent, position, scale, rotation) {
+    const object = new THREE.Mesh(geometry, mat);
+    if (position) object.position.set(...position);
+    if (scale) object.scale.set(...scale);
+    if (rotation) object.rotation.set(...rotation);
+    parent.add(object);
+    return object;
+  }
+  function sphere(parent, mat, position, scale, rotation) { return add(sphereGeo, mat, parent, position, scale, rotation); }
+  function box(parent, mat, position, scale, rotation) { return add(boxGeo, mat, parent, position, scale, rotation); }
+  function cylinder(parent, mat, position, scale, rotation) { return add(cylinderGeo, mat, parent, position, scale, rotation); }
+  function capsule(parent, mat, position, scale, rotation) { return add(capsuleGeo, mat, parent, position, scale, rotation); }
+
+  scene.add(new THREE.HemisphereLight(0xf4fbff, 0x71847b, 2.25));
+  const key = new THREE.DirectionalLight(0xffffff, 3.1); key.position.set(-3, 7, 5); scene.add(key);
+  const fill = new THREE.DirectionalLight(0xc8e7df, 1.25); fill.position.set(4, 3, 2); scene.add(fill);
+
+  /* A small, quiet doctor's office. All geometry is local and low-poly. */
+  const room = new THREE.Group(); scene.add(room);
+  box(room, material('#d7e5e0'), [0, 2.5, -2.2], [12, 7, 0.15]);
+  box(room, material('#c5d8d1'), [0, -0.12, 0], [12, 0.18, 8]);
+  box(room, wood, [0, 0.68, 1.25], [3.5, 0.18, 1.1]);
+  box(room, wood, [-1.45, 0.25, 1.25], [0.16, 0.9, 0.16]);
+  box(room, wood, [1.45, 0.25, 1.25], [0.16, 0.9, 0.16]);
+  box(room, material('#a9bbb4'), [0, 1.35, -0.65], [1.85, 2.25, 0.22]);
+  box(room, material('#91a8a0'), [0, 0.35, -0.55], [1.65, 0.22, 0.7]);
+  cylinder(room, material('#b77e62'), [-2.25, 0.35, -1.1], [0.34, 0.65, 0.34]);
+  sphere(room, leaf, [-2.25, 1.05, -1.1], [0.62, 0.72, 0.48]);
+  sphere(room, leaf, [-2.55, 1.35, -1.1], [0.42, 0.55, 0.35]);
+  sphere(room, leaf, [-1.98, 1.42, -1.1], [0.4, 0.58, 0.35]);
+  box(room, material('#f5f1e8'), [2.1, 2.25, -2.05], [1.15, 1.35, 0.08]);
+  box(room, material('#8fb5a8'), [2.1, 2.25, -1.99], [0.88, 1.05, 0.04]);
+
+  const patient = new THREE.Group(); scene.add(patient);
+  const torso = capsule(patient, shirt, [0, 1.45, 0], [0.72, 0.72, 0.48]);
+  cylinder(patient, skin, [0, 2.35, 0], [0.27, 0.42, 0.27]);
+  box(patient, shirtDark, [-0.25, 2.08, 0.43], [0.34, 0.12, 0.08], [0, 0, -0.35]);
+  box(patient, shirtDark, [0.25, 2.08, 0.43], [0.34, 0.12, 0.08], [0, 0, 0.35]);
+  sphere(patient, shirtDark, [0, 1.45, 0.49], [0.08, 0.08, 0.04]);
+  sphere(patient, shirtDark, [0, 1.15, 0.49], [0.08, 0.08, 0.04]);
+
+  const head = new THREE.Group(); head.position.set(0, 3.0, 0); patient.add(head);
+  sphere(head, skin, [0, 0, 0], [0.72, 0.84, 0.65]);
+  sphere(head, skin, [-0.68, -0.02, 0], [0.12, 0.2, 0.1]);
+  sphere(head, skin, [0.68, -0.02, 0], [0.12, 0.2, 0.1]);
+  sphere(head, hair, [0, 0.39, -0.12], [0.73, 0.48, 0.59]);
+  box(head, hair, [-0.58, 0.12, -0.04], [0.16, 0.62, 0.42], [0, 0, -0.08]);
+  box(head, hair, [0.58, 0.12, -0.04], [0.16, 0.62, 0.42], [0, 0, 0.08]);
+  sphere(head, hair, [-0.25, 0.48, 0.43], [0.33, 0.18, 0.18], [0, 0, -0.18]);
+  sphere(head, hair, [0.18, 0.5, 0.43], [0.36, 0.17, 0.18], [0, 0, 0.15]);
+  const eyeL = new THREE.Group(); eyeL.position.set(-0.24, 0.1, 0.59); head.add(eyeL);
+  const eyeR = new THREE.Group(); eyeR.position.set(0.24, 0.1, 0.59); head.add(eyeR);
+  sphere(eyeL, white, [0, 0, 0], [0.14, 0.1, 0.055]);
+  sphere(eyeR, white, [0, 0, 0], [0.14, 0.1, 0.055]);
+  const pupilL = sphere(eyeL, dark, [0, 0, 0.06], [0.052, 0.06, 0.025]);
+  const pupilR = sphere(eyeR, dark, [0, 0, 0.06], [0.052, 0.06, 0.025]);
+  const browL = box(head, hair, [-0.24, 0.32, 0.61], [0.25, 0.035, 0.035]);
+  const browR = box(head, hair, [0.24, 0.32, 0.61], [0.25, 0.035, 0.035]);
+  sphere(head, skinDark, [0, -0.07, 0.65], [0.1, 0.16, 0.11]);
+  const mouth = new THREE.Group(); mouth.position.set(0, -0.36, 0.62); head.add(mouth);
+  const mouthInner = sphere(mouth, lip, [0, 0, 0], [0.22, 0.055, 0.035]);
+  const teeth = box(mouth, white, [0, 0.025, 0.026], [0.25, 0.035, 0.018]);
+  teeth.visible = false;
+  sphere(head, skinDark, [-0.43, -0.2, 0.5], [0.12, 0.07, 0.025]);
+  sphere(head, skinDark, [0.43, -0.2, 0.5], [0.12, 0.07, 0.025]);
+
+  function makeArm(side) {
+    const arm = new THREE.Group(); arm.position.set(side * 0.88, 2.0, 0); patient.add(arm);
+    capsule(arm, shirt, [0, -0.42, 0], [0.23, 0.42, 0.23]);
+    const forearm = new THREE.Group(); forearm.position.set(0, -0.82, 0); arm.add(forearm);
+    capsule(forearm, skin, [0, -0.32, 0], [0.18, 0.35, 0.18]);
+    sphere(forearm, skin, [0, -0.78, 0.02], [0.2, 0.25, 0.16]);
+    return { arm, forearm };
+  }
+  const left = makeArm(-1), right = makeArm(1);
+
+  const emotions = {
+    neutral: { browL: 0.03, browR: -0.03, eye: 1, mouth: 0.8, head: 0 },
+    worried: { browL: -0.22, browR: 0.22, eye: 1.12, mouth: 0.65, head: -0.04 },
+    pain: { browL: 0.28, browR: -0.28, eye: 0.72, mouth: 0.95, head: 0.08 },
+    irritated: { browL: -0.3, browR: 0.3, eye: 0.78, mouth: 0.55, head: 0.03 },
+    relieved: { browL: 0.08, browR: -0.08, eye: 0.9, mouth: 1.12, head: -0.03 }
+  };
+  let emotion = 'neutral', mouthTarget = 0, mouthValue = 0;
+  let gesture = '', gestureStarted = -10;
+  let character = 'older_man';
+  const characterPresets = {
+    older_man: { skin: '#d3a07e', hair: '#51443d', shirt: '#66877f', darkHair: false },
+    woman: { skin: '#dfad8c', hair: '#49372f', shirt: '#a87570', darkHair: true },
+    young_man: { skin: '#d9a47f', hair: '#302c2a', shirt: '#6585a0', darkHair: false }
+  };
+  function setCharacter(value) {
+    const id = typeof value === 'string' ? value : value && value.id;
+    if (!id) return;
+    const key = /woman|female/i.test(id) ? 'woman' : /young|man|male/i.test(id) ? ( /young/i.test(id) ? 'young_man' : 'older_man' ) : 'older_man';
+    character = key;
+    const preset = characterPresets[key];
+    skin.color.set(preset.skin); hair.color.set(preset.hair); shirt.color.set(preset.shirt);
+    hair.visible = true;
+    stateLabel.textContent = key === 'woman' ? 'Пациентка' : 'Пациент';
+  }
+  function setEmotion(value) { if (Object.prototype.hasOwnProperty.call(emotions, value)) { emotion = value; stateLabel.textContent = value; } }
+  function doGesture(value) { if (['nod', 'shake_head', 'hand_to_chest', 'hand_to_abdomen'].includes(value)) { gesture = value; gestureStarted = performance.now() / 1000; } }
+  function apply(message) {
+    if (!message || typeof message.type !== 'string') return;
+    if (message.type === 'setEmotion') setEmotion(message.value);
+    else if (message.type === 'mouth') mouthTarget = Math.max(0, Math.min(1, Number(message.value) || 0));
+    else if (message.type === 'gesture') doGesture(message.value);
+    else if (message.type === 'setCharacter') setCharacter(message.value);
+    else if (message.type === 'reset') { setEmotion('neutral'); mouthTarget = 0; gesture = ''; }
+  }
+  window.addEventListener('message', (event) => {
+    if (event.source !== window.parent) return;
+    apply(event.data);
+  });
+  function debugApply() {
+    setEmotion(document.getElementById('emotion').value);
+    mouthTarget = Number(document.getElementById('mouth').value);
+    setCharacter(document.getElementById('character').value);
+    const g = document.getElementById('gesture').value; if (g) doGesture(g);
+  }
+  document.querySelectorAll('#debug select, #debug input').forEach((element) => element.addEventListener('input', debugApply));
+  document.getElementById('gesture').addEventListener('change', (event) => { if (event.target.value) doGesture(event.target.value); });
+
+  function resize() {
+    const width = Math.max(1, stage.clientWidth), height = Math.max(1, stage.clientHeight);
+    const aspect = width / height;
+    camera.aspect = aspect;
+    camera.position.z = aspect < 0.8 ? 9.8 : 8.4;
+    camera.updateProjectionMatrix();
+    renderer.setSize(width, height, false);
+  }
+  window.addEventListener('resize', resize); resize();
+  let lastFrame = 0, nextBlink = 2.5, blinkStarted = -10;
+  const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function animate(nowMs) {
+    requestAnimationFrame(animate);
+    if (document.hidden || nowMs - lastFrame < 32) return;
+    lastFrame = nowMs;
+    const t = nowMs / 1000;
+    const target = emotions[emotion] || emotions.neutral;
+    const ease = 0.12;
+    browL.rotation.z += (target.browL - browL.rotation.z) * ease;
+    browR.rotation.z += (target.browR - browR.rotation.z) * ease;
+    const eyeTarget = target.eye * (t - blinkStarted < 0.16 ? 0.08 : 1);
+    eyeL.scale.y += (eyeTarget - eyeL.scale.y) * 0.35;
+    eyeR.scale.y += (eyeTarget - eyeR.scale.y) * 0.35;
+    mouthValue += (mouthTarget - mouthValue) * 0.28;
+    const smile = target.mouth;
+    mouthInner.scale.x += (0.22 * smile - mouthInner.scale.x) * 0.18;
+    mouthInner.scale.y = 0.035 + mouthValue * 0.22;
+    mouthInner.position.y = -mouthValue * 0.055;
+    teeth.visible = mouthValue > 0.18;
+    teeth.scale.y = 0.025 + mouthValue * 0.08;
+    teeth.position.y = 0.025 + mouthValue * 0.04;
+    const idle = reduceMotion ? 0 : Math.sin(t * 1.7);
+    torso.scale.y = 0.72 + idle * 0.012;
+    head.position.y = 3.0 + idle * 0.012;
+    head.rotation.z += (target.head - head.rotation.z) * 0.08;
+    head.rotation.y = reduceMotion ? 0 : Math.sin(t * 0.43) * 0.025;
+    pupilL.position.x = pupilR.position.x = reduceMotion ? 0 : Math.sin(t * 0.37) * 0.012;
+    if (t > nextBlink) { blinkStarted = t; nextBlink = t + 3 + Math.random() * 3; }
+    const elapsed = t - gestureStarted;
+    let nod = 0, shake = 0, armX = 0, armZ = 0, foreX = 0;
+    if (gesture && elapsed < 1.35) {
+      const wave = Math.sin(Math.min(1, elapsed / 1.35) * Math.PI);
+      if (gesture === 'nod') nod = wave * 0.22;
+      if (gesture === 'shake_head') shake = Math.sin(elapsed * 15) * wave * 0.22;
+      if (gesture === 'hand_to_chest' || gesture === 'hand_to_abdomen') {
+        const side = gesture === 'hand_to_chest' ? 1 : 0.72;
+        armX = -wave * 1.05 * side; armZ = wave * 0.72 * side; foreX = -wave * 0.65 * side;
+      }
+    } else if (gesture && elapsed >= 1.35) gesture = '';
+    head.rotation.x += (nod - head.rotation.x) * 0.25;
+    head.rotation.y += (shake - head.rotation.y) * 0.25;
+    left.arm.rotation.x += (armX - left.arm.rotation.x) * 0.18;
+    left.arm.rotation.z += (armZ - left.arm.rotation.z) * 0.18;
+    left.forearm.rotation.x += (foreX - left.forearm.rotation.x) * 0.18;
+    right.arm.rotation.x += (armX * 0.35 - right.arm.rotation.x) * 0.18;
+    right.arm.rotation.z += (-armZ * 0.35 - right.arm.rotation.z) * 0.18;
+    renderer.render(scene, camera);
+  }
+  document.documentElement.dataset.ready = 'true';
+  stateLabel.textContent = 'Готов';
+  if (!sentReady) { sentReady = true; post({ type: 'ready' }); }
+  requestAnimationFrame(animate);
+}
+boot();
+</script>
+</body>
+</html>

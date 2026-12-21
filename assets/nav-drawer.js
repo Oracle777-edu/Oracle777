@@ -125,11 +125,19 @@
     if (d) { d.classList.remove('on'); setTimeout(function () { d.remove(); }, 260); }
   }
 
+  function open3D() {
+    /* Keep the original app open in the opener tab so its Premium modal still works. */
+    var win = window.open('./3d.html', '_blank');
+    if (!win) { window.location.href = './3d.html'; return; }
+    try { win.focus(); } catch (e) {}
+  }
+
   async function run(spec) {
     if (busy) return;
     busy = true;
     try {
       close();
+      if (spec.x === '3d') { open3D(); return; }
       await sleep(160);
       if (spec.x === 'terms') { window.open('./terms.html', '_blank', 'noopener'); return; }
       if (spec.x === 'admin') { goSection('profile'); await sleep(650); await clickText('Админ-панель'); return; }
@@ -175,6 +183,15 @@
     });
     return d;
   }
+  function drawer3DRow() {
+    var d = document.createElement('button');
+    d.type = 'button';
+    d.className = 'drawer-xrow drawer-3d-promo';
+    d.innerHTML = '<span class="x-ico drawer-3d-icon" aria-hidden="true"><img src="./assets/patient-ml058-promo.webp" alt=""></span><span><b>3D · Новинка</b><small>Пациент ML-058 · Premium</small></span>';
+    d.addEventListener('click', function (e) { e.stopPropagation(); run({ x: '3d' }); });
+    return d;
+  }
+
   function sectionItem(id) {
     var items = document.querySelectorAll('.bottom-nav-item');
     for (var i = 0; i < items.length; i++) {
@@ -241,6 +258,7 @@
       if (first) nav.insertBefore(ny, first);
       else nav.appendChild(ny);
     }
+    nav.appendChild(drawer3DRow());
     var sep = document.createElement('div');
     sep.className = 'drawer-sep';
     nav.appendChild(sep);

@@ -562,3 +562,12 @@
 .bp-item p.bell-note { margin: 0; font-size: 13.5px; line-height: 1.5; color: var(--text); word-break: break-word; }
 .bp-author { display: block; margin-top: 4px; font-size: 11.5px; color: var(--text-soft); }
 .bp-empty, .bp-load { padding: 26px 14px; text-align: center; color: var(--text-soft); font-size: 13.5px; }
+
+/* Additional 3D entry in the existing burger drawer. */
+.drawer-3d-promo { background: linear-gradient(110deg, var(--primary-soft), var(--blue-soft)); }
+.drawer-3d-promo .drawer-3d-icon { overflow: hidden; padding: 0; }
+.drawer-3d-promo .drawer-3d-icon img { width: 100%; height: 100%; object-fit: cover; object-position: center 30%; animation: drawer-3d-float 5s ease-in-out infinite; }
+.drawer-3d-promo b, .drawer-3d-promo small { display: block; }
+.drawer-3d-promo small { margin-top: 3px; color: var(--muted); font-size: 10px; font-weight: 600; }
+@keyframes drawer-3d-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+@media (prefers-reduced-motion: reduce) { .drawer-3d-promo .drawer-3d-icon img { animation: none; } }
