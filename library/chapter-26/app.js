@@ -231,10 +231,14 @@ function shuffledIdx(n) { const a = [...Array(n).keys()]; for (let i = a.length 
 function pollInit() { pollOrder = shuffledIdx(questions.length); pollAnswers = {}; pollPage = 0; }
 function pollRender() {
   const t = content[lang], w = ui[lang], L = li();
-  $('pollSub').innerHTML = `${esc(w.pollSub)} · ${lang === 'ru' ? 'Всего в банке' : 'Total in bank'}: ${questions.length} <label>${lang === 'ru' ? 'Вопросов в занятии' : 'Questions per session'} <select id="pollCountSelect">${[10,20,50,100,questions.length].filter((n,i,a)=>n<=questions.length && a.indexOf(n)===i).map(n=>`<option value="${n}" ${n===pollCount?'selected':''}>${n}</option>`).join('')}</select></label>`;
   const all = pollOrder.length;
-  /* лимит бесплатного доступа: Premium — всё; демо — первые 10; остальные главы — paywall */
-  const view = Math.min(pollCount, PREMIUM ? all : (demoChapter ? Math.min(FREE_POLL_Q, all) : 0));
+  /* Показываем только доступные размеры, не предлагая демо-студенту недоступные 20 или 50. */
+  const available = PREMIUM ? all : (demoChapter ? Math.min(FREE_POLL_Q, all) : 0);
+  if (available) pollCount = Math.min(pollCount, available);
+  const sizes = [10, 20, 50, 100, available].filter((n, i, a) => n > 0 && n <= available && a.indexOf(n) === i).sort((x,y) => x-y);
+  const selector = available ? `<label>${lang === 'ru' ? 'Вопросов в занятии' : 'Questions per session'} <select id="pollCountSelect">${sizes.map(n=>`<option value="${n}" ${n===pollCount?'selected':''}>${n}</option>`).join('')}</select></label>` : '';
+  $('pollSub').innerHTML = `${esc(w.pollSub)} · ${lang === 'ru' ? 'Всего в банке' : 'Total in bank'}: ${questions.length} ${selector}`;
+  const view = Math.min(pollCount, available);
   pollView = view;
   if (view === 0) {
     $('pollBar').innerHTML = '';
@@ -312,7 +316,7 @@ function quizInit() { quizOrder = shuffledIdx(questions.length); quizAnswers = {
 const quizWords = { ru: { answered:'Отвечено' }, en: { answered:'Answered' } };
 function quizRender() {
   const t = content[lang], w = ui[lang], L = li();
-  $('quizSub').textContent = w.quizSub;
+  $('quizSub').textContent = `${w.quizSub} · ${lang === 'ru' ? 'Всего в банке' : 'Total in bank'}: ${questions.length}`;
   /* тест — всегда Premium */
   if (!PREMIUM) {
     ['countLabel', 'questionCount', 'quizHelp', 'check', 'reset'].forEach(id => { const el = $(id); if (el) el.hidden = true; });
