@@ -227,9 +227,9 @@
       return '<li><span class="ml-upcoming-date">' + esc(shortDate(task.date)) + '</span><span class="ml-upcoming-title">' + esc(task.title) + ' · ' + esc(task.time || '') + ' · ' + esc(number(task.duration, 0)) + ' мин</span></li>';
     }).join('') + '</ul>' : '<div class="ml-upcoming-empty">В плане пока нет предстоящих занятий.</div>';
     host.innerHTML =
-      '<div class="ml-dashboard-head"><div><span class="ml-kicker">REAL DATA · ТОЛЬКО ФАКТЫ</span><h2>Ваша статистика</h2><p>Сохранённые результаты, реальные профили и ваш план.</p></div>' +
+      '<div class="ml-dashboard-head"><div><span class="ml-kicker">REAL DATA · ТОЛЬКО ФАКТЫ</span><h2>Ваша статистика</h2><p>Результаты и активность.</p></div>' +
       '<button type="button" class="ml-stats-refresh" data-ml-refresh>Обновить</button></div>' +
-      '<div class="ml-stats-source">' + esc(source) + ' · демо-аккаунты и искусственный XP в этом блоке не используются</div>' +
+      '<div class="ml-stats-source">' + esc(source) + '</div>' +
       '<div class="ml-stats-grid">' +
         statCard('premium', 'crown', 'Активный Premium', String(premiumCount), users.length + ' реальных профилей в реестре') +
         statCard('leading', 'trophy', 'Лучший результат', leadingValue, leadingNote) +
