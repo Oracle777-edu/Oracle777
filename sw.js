@@ -1,11 +1,14 @@
-const CACHE = 'medilingua-v45';
+const CACHE = 'medilingua-v48';
 const CORE = [
   './', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png', './apple-touch-icon.png',
   './assets/fonts.css', './assets/index-CNLlcvpV.css', './assets/index-library-v2.js',
   './assets/nav-drawer.js', './assets/perf-guard.js', './assets/library-nav.css', './assets/ny-promo.js',
+  './assets/redesign.css', './assets/redesign.js',
+  './assets/nav-drawer.js?v=48', './assets/ny-promo.js?v=48',
+  './assets/redesign.css?v=48', './assets/redesign.js?v=48',
   './assets/library-premium-bridge.js', './terms.html', './3d.html',
   './assets/patient-ml058-promo.webp',
-  './assets/patient3d-app-DApatf1M.js', './assets/patient3d-standalone-BkIXMTiG.css',
+  './assets/patient3d-app-CXov-tMv.js', './assets/patient3d-standalone-CmqTU8io.css',
   './assets/patient3d-anime-chibi-cat-pwChtMJO.png', './assets/patient3d-anime-chibi-girl-Dt6JcXHq.png',
   './modules/patient/index.html', './modules/patient/vendor/patient-model.js',
   './modules/patient/vendor/patient-model-lite.js', './modules/patient/vendor/patient-viewer.js',

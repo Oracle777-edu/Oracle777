@@ -7,6 +7,9 @@
   if (!(Date.now() < DEADLINE)) return;
 
   var raf = 0;
+  /* The main-page promo is replaced by the editorial board in redesign.js.
+     Keep the optional tariff card, but do not recreate the old banner. */
+  var SHOW_MAIN_BANNER = false;
 
   function onDashboard() {
     var a = document.querySelector('.side-nav-item.active, .bottom-nav-item.active');
@@ -23,7 +26,7 @@
       var b = document.getElementById('nyBanner');
       if (!onDashboard()) {
         if (b) b.remove();
-      } else if (!b) {
+      } else if (!b && SHOW_MAIN_BANNER) {
         var host = document.querySelector('.main-content');
         if (host) {
           b = document.createElement('div');

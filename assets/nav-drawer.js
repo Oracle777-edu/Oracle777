@@ -327,17 +327,25 @@
   }
 
   /* ---- окно стили оформления (открывается сразу, без перехода в профиль) ---- */
+  function premiumActive(value) {
+    var n = Number(value);
+    if (!isFinite(n) || n <= 0) return false;
+    /* The app stores Unix seconds; older profile records may use milliseconds. */
+    if (n < 1e12) n *= 1000;
+    return n > Date.now();
+  }
   function isPremiumUser() {
     try {
+      if (premiumActive(localStorage.getItem('ml-premium-until'))) return true;
       var p = JSON.parse(localStorage.getItem('ml-profile') || '{}');
-      if (p.premiumUntil && p.premiumUntil > Date.now()) return true;
-      if (p.premium === true) return true;
+      if (premiumActive(p.premiumUntil)) return true;
+      if (p.premium === true && !p.premiumUntil) return true;
       var dev = localStorage.getItem('ml-device-token');
       if (dev) {
         var users = JSON.parse(localStorage.getItem('ml-admin-users') || '[]');
         for (var i = 0; i < users.length; i++) {
           var u = users[i];
-          if (u && u.id === dev && u.premium && (!u.premiumUntil || u.premiumUntil > Date.now())) return true;
+          if (u && u.id === dev && (premiumActive(u.premiumUntil) || (u.premium === true && !u.premiumUntil))) return true;
         }
       }
     } catch (e) {}
