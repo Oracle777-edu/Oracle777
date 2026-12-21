@@ -3,6 +3,15 @@
 const buckets = new Map();
 module.exports = async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
+  const origin = req.headers.origin;
+  res.setHeader('Vary', 'Origin');
+  if (origin === 'https://oracle777-edu.github.io' || origin === 'https://oracle777.vercel.app') {
+    res.setHeader('Access-Control-Allow-Origin', origin);
+    res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+    res.setHeader('Access-Control-Max-Age', '600');
+  }
+  if (req.method === 'OPTIONS') return res.status(origin === 'https://oracle777-edu.github.io' || origin === 'https://oracle777.vercel.app' ? 204 : 403).end();
   if (req.method !== 'POST') return res.status(405).json({error:'method'});
   const ip = String(req.headers['x-vercel-forwarded-for'] || '').split(',')[0].trim();
   if (!ip) return res.status(403).json({error:'unavailable'});
