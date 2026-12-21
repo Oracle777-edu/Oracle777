@@ -15,41 +15,8 @@
   function ensurePromo() {
     var old = document.getElementById('nyBanner');
     if (old) old.remove();
-    var existing = document.getElementById(PROMO_ID);
-    if (!onDashboard()) {
-      if (existing) existing.remove();
-      return;
-    }
-    if (existing) return;
-    var dismissed = false;
-    try { dismissed = sessionStorage.getItem('ml-aqua-promo-dismissed') === '1'; } catch (e) {}
-    if (dismissed) return;
-    var main = document.querySelector('.main-content');
-    if (!main) return;
-    var promo = document.createElement('section');
-    promo.id = PROMO_ID;
-    promo.className = 'aqua-promo';
-    promo.setAttribute('aria-label', 'Clinical Patient Lab');
-    promo.innerHTML =
-      '<div class="aqua-promo__copy">' +
-        '<span class="aqua-promo__kicker">✦ MEDI LINGUA · CLINICAL LAB</span>' +
-        '<h2>20 клинических головоломок</h2>' +
-        '<p>3D-пациент ML-058 · RU / UZ / EN / DE · диагностика, лечение и рецепт</p>' +
-      '</div>' +
-      '<div class="aqua-promo__side">' +
-        '<span class="aqua-promo__orb" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3v18M3 12h18"/><circle cx="12" cy="12" r="9"/></svg></span>' +
-        '<button type="button" class="aqua-promo__cta" data-aqua-promo-action="3d">Открыть лабораторию →</button>' +
-      '</div>' +
-      '<button type="button" class="aqua-promo__close" aria-label="Скрыть баннер">×</button>';
-    promo.querySelector('[data-aqua-promo-action]').addEventListener('click', function (event) {
-      event.preventDefault(); event.stopPropagation(); openLab();
-    });
-    promo.querySelector('.aqua-promo__close').addEventListener('click', function (event) {
-      event.preventDefault(); event.stopPropagation();
-      try { sessionStorage.setItem('ml-aqua-promo-dismissed', '1'); } catch (e) {}
-      promo.remove();
-    });
-    main.insertBefore(promo, main.firstChild);
+    var promo = document.getElementById(PROMO_ID);
+    if (promo) promo.remove();
   }
 
   function tick() {

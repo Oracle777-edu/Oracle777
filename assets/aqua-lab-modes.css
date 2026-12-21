@@ -1,0 +1,31 @@
+/* The 3D lab follows the profile's Aqua light / night setting. */
+:root[data-theme='light'] {
+ --lab-bg:#edf8fc; --lab-bg-deep:#edf8fc; --lab-panel:#fff; --lab-panel-strong:#fff;
+ --lab-line:#c7dfeb; --lab-text:#122b49; --lab-muted:#526e88; --lab-cyan:#047f9c;
+ --lab-blue:#4967ce; --lab-purple:#7955b9; --lab-pink:#a93f65; --lab-mint:#087d71;
+ --lab-shadow:0 12px 32px rgba(24,74,111,.1);
+}
+:root[data-theme='light'] body { background:#edf8fc; }
+:root[data-theme='light'] .lab-page { background:radial-gradient(circle at 85% 4%,rgba(70,181,222,.18),transparent 28rem),linear-gradient(155deg,#edf8fc,#e2f2fa); }
+:root[data-theme='light'] .lab-topbar__brand,:root[data-theme='light'] .lab-topbar__badge { color:#123e5c; }
+:root[data-theme='light'] .lab-hero { background:linear-gradient(120deg,#086994,#245ca5 57%,#7350b8); }
+:root[data-theme='light'] .lab-hero .lab-kicker { color:#c6ffff; }
+:root[data-theme='light'] .lab-language-panel,:root[data-theme='light'] .lab-model,:root[data-theme='light'] .lab-case-run,:root[data-theme='light'] .lab-case-card { background:#fff; border-color:#c7dfeb; }
+:root[data-theme='light'] .lab-intro-card { background:linear-gradient(145deg,#effbff,#e8ebff); }
+:root[data-theme='light'] .lab-premium-gate { background:linear-gradient(120deg,#fff1f7,#eaf6ff); }
+:root[data-theme='light'] .lab-language-switch { background:#e8f4fa; }
+:root[data-theme='light'] .lab-language-switch button.is-active { color:#075e78; background:#d7f4f6; }
+:root[data-theme='light'] .lab-language-switch button:hover { color:#075e78; }
+:root[data-theme='light'] .lab-case-card h3,:root[data-theme='light'] .lab-treatment-plan strong,:root[data-theme='light'] .lab-reaction__copy strong,:root[data-theme='light'] .lab-portrait-fallback strong { color:#122b49; }
+:root[data-theme='light'] .lab-case-card__meta,:root[data-theme='light'] .lab-intro-card li,:root[data-theme='light'] .lab-reaction__copy p { color:#345675; }
+:root[data-theme='light'] .lab-level-2 { color:#5147ad; }
+:root[data-theme='light'] .lab-case-complaint,:root[data-theme='light'] .lab-case-choice,:root[data-theme='light'] .lab-reaction { background:#eef7fa; color:#193a56; }
+:root[data-theme='light'] .lab-case-complaint blockquote { color:#193a56; }
+:root[data-theme='light'] .lab-case-choice.is-correct { color:#075f51; background:#ddf7ed; }
+:root[data-theme='light'] .lab-case-choice.is-wrong { color:#9b3155; background:#ffedf1; }
+:root[data-theme='light'] .lab-reaction.is-wrong { background:#fff0f5; }
+:root[data-theme='light'] .lab-reaction.is-correct { background:#e4f9f1; }
+:root[data-theme='light'] .lab-button-secondary,:root[data-theme='light'] .lab-voice__button,:root[data-theme='light'] .lab-model__gestures button,:root[data-theme='light'] .lab-model__controls select { background:#e8f4fa; color:#075e78; }
+:root[data-theme='light'] .lab-case-steps .is-active { color:#075e78; }
+:root[data-theme='dark'] { --lab-muted:#b7d1e1; --lab-line:rgba(126,207,233,.24); --lab-text:#f2fbff; }
+:root[data-theme='dark'] .lab-page { background:radial-gradient(circle at 85% 4%,rgba(9,171,198,.23),transparent 28rem),radial-gradient(circle at 4% 28%,rgba(126,85,220,.15),transparent 26rem),linear-gradient(155deg,#071a32,#09243b 58%,#101735); }

@@ -274,15 +274,15 @@
   function boardSlides() {
     var next = upcomingTasks()[0];
     return [
-      { label: 'БЛИЖАЙШИЕ КЕЙСЫ', title: 'ML-058 · клиническая практика', text: 'Жалобы, диагностика, лечение и рецепт — 20 клинических кейсов уже ждут в разделе 3D.', action: 'Открыть 3D', target: '3d' },
-      { label: 'ПЛАНЫ РАЗРАБОТКИ', title: 'Новые 3D-модели', text: 'В планах MediLingua — новые анатомические сцены и клинические сценарии.', action: 'Смотреть лабораторию', target: '3d' },
-      { label: 'ОБЪЯВЛЕНИЯ MEDILINGUA', title: 'Новости и разборы', text: 'Актуальные сообщения команды находятся в уведомлениях.', action: 'Открыть уведомления', target: 'notifications' },
-      { label: 'PREMIUM', title: 'Скидки и специальные условия', text: 'Следите за акциями и тарифами в окне подписки.', action: 'Выбрать тариф', target: 'premium' },
-      { label: 'ВАШ ПЛАН', title: next ? next.title : 'План на неделю', text: next ? shortDate(next.date) + ' · ' + (next.time || '') + ' · ' + number(next.duration, 0) + ' мин' : 'Добавьте занятия, чтобы спланировать следующий шаг.', action: 'Открыть план', target: 'planner' }
+      { theme: 'clinical', symbol: '✚', tag: '20 КЕЙСОВ · 4 ЯЗЫКА', label: 'БЛИЖАЙШИЕ КЕЙСЫ', title: 'ML-058 · клиническая практика', text: 'Жалобы, диагностика, лечение и рецепт — 20 клинических кейсов уже ждут в разделе 3D.', action: 'Открыть 3D', target: '3d' },
+      { theme: 'discovery', symbol: '◎', tag: 'СКОРО В ЛАБОРАТОРИИ', label: 'ПЛАНЫ РАЗРАБОТКИ', title: 'Новые 3D-модели', text: 'В планах MediLingua — новые анатомические сцены и клинические сценарии.', action: 'Смотреть лабораторию', target: '3d' },
+      { theme: 'news', symbol: '✦', tag: 'БУДЬТЕ В КУРСЕ', label: 'ОБЪЯВЛЕНИЯ MEDILINGUA', title: 'Новости и разборы', text: 'Актуальные сообщения команды находятся в уведомлениях.', action: 'Открыть уведомления', target: 'notifications' },
+      { theme: 'premium', symbol: '◇', tag: 'ВОЗМОЖНОСТИ PREMIUM', label: 'PREMIUM', title: 'Скидки и специальные условия', text: 'Следите за акциями и тарифами в окне подписки.', action: 'Выбрать тариф', target: 'premium' },
+      { theme: 'planner', symbol: '▦', tag: 'ВАШ УЧЕБНЫЙ РИТМ', label: 'ВАШ ПЛАН', title: next ? next.title : 'План на неделю', text: next ? shortDate(next.date) + ' · ' + (next.time || '') + ' · ' + number(next.duration, 0) + ' мин' : 'Добавьте занятия, чтобы спланировать следующий шаг.', action: 'Открыть план', target: 'planner' }
     ];
   }
   function boardSlideHtml(slide) {
-    return '<span class="ml-board-label">' + esc(slide.label) + '</span><h3>' + esc(slide.title) + '</h3><p>' + esc(slide.text) + '</p>';
+    return '<div class="ml-board-copy"><span class="ml-board-label">' + esc(slide.label) + '</span><h3>' + esc(slide.title) + '</h3><p>' + esc(slide.text) + '</p><span class="ml-board-tag">' + esc(slide.tag) + '</span></div><div class="ml-board-art" aria-hidden="true"><span class="ml-board-art-orbit"></span><span class="ml-board-art-symbol">' + esc(slide.symbol) + '</span><i></i><b></b></div>';
   }
   function boardBottomHtml(slide) {
     var action = slide.placeholder ? '<span class="ml-board-placeholder">' + esc(slide.placeholder) + '</span>' : '<button type="button" class="ml-board-action" data-ml-board-action="' + esc(slide.target) + '">' + esc(slide.action) + ' →</button>';
@@ -293,13 +293,14 @@
     index = (index + slides.length) % slides.length;
     board._mlIndex = index;
     var slide = slides[index];
+    board.setAttribute('data-board-theme', slide.theme);
     var content = board.querySelector('.ml-board-slide');
     if (content) content.innerHTML = boardSlideHtml(slide);
     var bottom = board.querySelector('.ml-board-bottom');
     if (bottom) {
-      bottom.innerHTML = boardBottomHtml(slide) + '<div class="ml-board-dots" role="group" aria-label="Новости и объявления">' + slides.map(function (_, i) {
+      bottom.innerHTML = boardBottomHtml(slide) + '<div class="ml-board-controls"><button type="button" class="ml-board-arrow" data-ml-board-prev aria-label="Предыдущее объявление">‹</button><div class="ml-board-dots" role="group" aria-label="Новости и объявления">' + slides.map(function (_, i) {
         return '<button type="button" class="ml-board-dot" data-ml-board-dot="' + i + '" aria-label="Показать новость ' + (i + 1) + '" aria-current="' + (i === index ? 'true' : 'false') + '"></button>';
-      }).join('') + '</div>';
+      }).join('') + '</div><button type="button" class="ml-board-arrow" data-ml-board-next aria-label="Следующее объявление">›</button><button type="button" class="ml-board-pause" data-ml-board-pause aria-label="' + (board._mlUserPaused ? 'Продолжить автоматическое переключение' : 'Приостановить автоматическое переключение') + '" aria-pressed="' + (board._mlUserPaused ? 'true' : 'false') + '">' + (board._mlUserPaused ? '▶' : 'Ⅱ') + '</button></div>';
     }
     var count = board.querySelector('.ml-board-count');
     if (count) count.textContent = (index + 1) + ' / ' + slides.length;
@@ -310,6 +311,9 @@
     board.setAttribute('aria-label', 'Новости, планы и реклама MediLingua');
     board.innerHTML = '<div class="ml-board-inner"><div class="ml-board-top"><span class="ml-board-label">MEDI LINGUA · NEWS & PLANS</span><span class="ml-board-count"></span></div><div class="ml-board-slide" aria-live="polite"></div><div class="ml-board-bottom"></div></div>';
     showBoardSlide(board, 0);
+    var startX = 0, startY = 0;
+    board.addEventListener('touchstart', function (event) { if (event.touches.length === 1) { startX = event.touches[0].clientX; startY = event.touches[0].clientY; } }, { passive: true });
+    board.addEventListener('touchend', function (event) { if (!event.changedTouches.length) return; var dx = event.changedTouches[0].clientX - startX; var dy = event.changedTouches[0].clientY - startY; if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.4) showBoardSlide(board, (board._mlIndex || 0) + (dx < 0 ? 1 : -1)); }, { passive: true });
     return board;
   }
   function setTextNodes(element, value) {
@@ -398,6 +402,17 @@
     if (go) { clickSection(go.getAttribute('data-ml-go') === 'planner' ? 'План' : 'USMLE'); return; }
     var action = event.target.closest && event.target.closest('[data-ml-board-action]');
     if (action) { boardAction(action.getAttribute('data-ml-board-action')); return; }
+    var previous = event.target.closest && event.target.closest('[data-ml-board-prev]');
+    var next = event.target.closest && event.target.closest('[data-ml-board-next]');
+    var pause = event.target.closest && event.target.closest('[data-ml-board-pause]');
+    if (previous || next || pause) {
+      var activeBoard = (previous || next || pause).closest('.ml-news-board');
+      if (activeBoard) {
+        if (pause) { activeBoard._mlUserPaused = !activeBoard._mlUserPaused; showBoardSlide(activeBoard, activeBoard._mlIndex || 0); activeBoard.querySelector('[data-ml-board-pause]')?.focus(); }
+        else showBoardSlide(activeBoard, (activeBoard._mlIndex || 0) + (next ? 1 : -1));
+      }
+      return;
+    }
     var dot = event.target.closest && event.target.closest('[data-ml-board-dot]');
     if (dot) {
       var board = dot.closest('.ml-news-board');
@@ -432,7 +447,7 @@
   try { new MutationObserver(schedule).observe(document.documentElement, { childList: true, subtree: true }); } catch (e) {}
   boardTimer = window.setInterval(function () {
     var board = document.querySelector('.ml-news-board');
-    if (board && !board._mlPaused && !document.hidden && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (board && !board._mlPaused && !board._mlUserPaused && !document.hidden && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
       showBoardSlide(board, (board._mlIndex || 0) + 1);
     }
   }, 6500);
