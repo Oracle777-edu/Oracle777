@@ -134,3 +134,15 @@ html, body { background: var(--bg) !important; color: var(--text); }
 .ml-stat-value { margin-bottom:4px; font-size:21px; }
 .ml-stat-note { line-height:1.3; }
 @media(max-width:480px) { .ml-stat { min-height:0; padding:10px !important; } }
+/* Respect the selected dark colour palette across all visual themes. */
+:root[data-theme='dark'][data-skin][data-color='pink'] { --primary:#ffadd0; --primary-dark:#ffd1e4; }
+:root[data-theme='dark'][data-skin][data-color='chocolate'] { --primary:#eabc9c; --primary-dark:#f5d6c0; }
+:root[data-theme='dark'][data-skin][data-color='ocean'] { --primary:#8bcefa; --primary-dark:#cae9ff; }
+:root[data-theme='dark'][data-skin][data-color='lavender'] { --primary:#cdb7ff; --primary-dark:#e4d8ff; }
+:root[data-theme='dark'][data-skin][data-color='graphite'] { --primary:#c4d5e7; --primary-dark:#e5eef7; }
+:root[data-theme='dark'][data-skin][data-color='olive'] { --primary:#c2dda7; --primary-dark:#e0f1d1; }
+:root[data-theme='dark'][data-skin][data-color='terracotta'] { --primary:#ffbc99; --primary-dark:#ffdbc8; }
+:root[data-theme='dark'][data-skin][data-color]:not([data-color='jade']) { --primary-soft:color-mix(in srgb,var(--primary) 15%,transparent); --mint:color-mix(in srgb,var(--primary) 75%,white); }
+:root[data-theme='dark'] .app-shell { background:radial-gradient(ellipse at 90% 0%,color-mix(in srgb,var(--primary) 14%,transparent),transparent 34rem),radial-gradient(ellipse at 0% 34%,rgba(111,80,199,.12),transparent 30rem),var(--bg) !important; }
+:root[data-theme='dark'] .sidebar,:root[data-theme='dark'] .mobile-header,:root[data-theme='dark'] .bottom-nav { background:color-mix(in srgb,var(--surface) 96%,transparent) !important; }
+:root[data-theme='dark'] .panel,:root[data-theme='dark'] .metric-card,:root[data-theme='dark'] .shortcut-card,:root[data-theme='dark'] .preset-card,:root[data-theme='dark'] .discipline-card,:root[data-theme='dark'] .ann-board,:root[data-theme='dark'] .ml-real-dashboard { background:linear-gradient(145deg,color-mix(in srgb,var(--surface) 96%,var(--primary)),var(--surface)) !important; }
