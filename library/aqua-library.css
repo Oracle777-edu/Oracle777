@@ -1,0 +1,25 @@
+/* Aqua shell for the reading library. Keep the reading surface light for contrast. */
+:root {
+  --bg: #eaf2fa; --surface: #fff; --surface-soft: #e8f1fa; --surface-hover: #dbeaf8;
+  --text: #102a4c; --text-soft: #294363; --muted: #526d8c;
+  --border: #c7d9e8; --border-strong: #a3c0d7;
+  --primary: #087e90; --primary-dark: #075a70; --primary-soft: #d9f4f3; --mint: #9df4e8;
+  --blue: #4d5daf; --blue-soft: #e9ecff;
+  --shadow: 0 8px 25px rgba(7, 27, 61, .09); --shadow-lg: 0 18px 50px rgba(7, 27, 61, .2);
+}
+html, body { background: var(--bg); color: var(--text); }
+.topbar { background: #0d2a56; border-bottom-color: rgba(148,211,255,.2); }
+.topbar .brand { color: #f3f8ff; }
+.topbar .brand > span:not(.mark) { color: #b3cdea; }
+.topbar .brand .mark, .catalog .mark { background: linear-gradient(135deg,#25becf,#667cff,#a05be4); color:#fff; }
+.intro, .hero { background: linear-gradient(120deg,#123f83,#4b55bd 58%,#8b4bc2); color:#fff; }
+.intro p, .hero p { color:#e3efff; }
+.intro .tag, .eyebrow { color:#b8f8f2; }
+.navigator, .card, .sec, .note, .notes-intro { border-color: var(--border); }
+.sec b, .sec strong { color:#075a70; }
+a:focus-visible, button:focus-visible, input:focus-visible { outline:3px solid #1abacb; outline-offset:3px; }
+@media (max-width:480px) { .topbar-in { padding-left:12px; padding-right:12px; } }
+@media (max-width: 520px) {
+  .facts-grid, .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .facts-grid > *, .grid > * { min-width: 0; overflow-wrap: anywhere; }
+}
