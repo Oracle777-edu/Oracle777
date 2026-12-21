@@ -260,6 +260,15 @@
       return;
     }
     if (target === 'premium') { window.dispatchEvent(new CustomEvent('ml:premium')); return; }
+    if (target === 'notifications') {
+      var bells = document.querySelectorAll('.bell-btn');
+      for (var i = 0; i < bells.length; i += 1) {
+        var rect = bells[i].getBoundingClientRect();
+        if (rect.width > 0 && rect.height > 0) { bells[i].click(); return; }
+      }
+      window.dispatchEvent(new CustomEvent('ml:notifications'));
+      return;
+    }
     clickSection(target === 'planner' ? 'План' : 'USMLE');
   }
   function boardSlides() {
@@ -267,7 +276,7 @@
     return [
       { label: 'БЛИЖАЙШИЕ КЕЙСЫ', title: 'ML-058 · клиническая практика', text: 'Жалобы, диагностика, лечение и рецепт — восемь кейсов уже ждут в разделе 3D.', action: 'Открыть 3D', target: '3d' },
       { label: 'ПЛАНЫ РАЗРАБОТКИ', title: 'Новые 3D-модели', text: 'В планах MediLingua — новые анатомические сцены и клинические сценарии.', action: 'Смотреть лабораторию', target: '3d' },
-      { label: 'КАНАЛ MEDILINGUA', title: 'Новости и разборы', text: 'Ссылка на канал будет добавлена позже.', placeholder: 'Реклама тут' },
+      { label: 'ОБЪЯВЛЕНИЯ MEDILINGUA', title: 'Новости и разборы', text: 'Актуальные сообщения команды находятся в уведомлениях.', action: 'Открыть уведомления', target: 'notifications' },
       { label: 'PREMIUM', title: 'Скидки и специальные условия', text: 'Следите за акциями и тарифами в окне подписки.', action: 'Выбрать тариф', target: 'premium' },
       { label: 'ВАШ ПЛАН', title: next ? next.title : 'План на неделю', text: next ? shortDate(next.date) + ' · ' + (next.time || '') + ' · ' + number(next.duration, 0) + ' мин' : 'Добавьте занятия, чтобы спланировать следующий шаг.', action: 'Открыть план', target: 'planner' }
     ];
@@ -395,9 +404,14 @@
       if (board) showBoardSlide(board, Number(dot.getAttribute('data-ml-board-dot')) || 0);
     }
   });
+  function canPauseOnHover() {
+    /* Touch browsers can emit a synthetic mouseover without a matching
+       mouseout. Pausing there would stop the board after the first tap. */
+    return !navigator.maxTouchPoints && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+  }
   document.addEventListener('mouseover', function (event) {
     var board = event.target.closest && event.target.closest('.ml-news-board');
-    if (board) board._mlPaused = true;
+    if (board && canPauseOnHover()) board._mlPaused = true;
   });
   document.addEventListener('mouseout', function (event) {
     var board = event.target.closest && event.target.closest('.ml-news-board');
@@ -405,7 +419,7 @@
   });
   document.addEventListener('focusin', function (event) {
     var board = event.target.closest && event.target.closest('.ml-news-board');
-    if (board) board._mlPaused = true;
+    if (board && canPauseOnHover()) board._mlPaused = true;
   });
   document.addEventListener('focusout', function (event) {
     var board = event.target.closest && event.target.closest('.ml-news-board');

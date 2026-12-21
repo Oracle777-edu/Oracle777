@@ -237,12 +237,20 @@
       var chev = document.createElement('span');
       chev.className = 'drawer-chev';
       chev.setAttribute('role', 'button');
+      chev.setAttribute('tabindex', '0');
+      chev.setAttribute('aria-expanded', 'false');
       chev.setAttribute('aria-label', 'Подразделы: ' + LABEL[id]);
       chev.textContent = '›';
-      chev.addEventListener('click', function (e) {
+      function toggleSubmenu(e) {
         e.stopPropagation(); e.preventDefault();
-        box.classList.toggle('open');
-        chev.classList.toggle('open');
+        if (e.type === 'click') e.stopImmediatePropagation();
+        var isOpen = box.classList.toggle('open');
+        chev.classList.toggle('open', isOpen);
+        chev.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+      }
+      chev.addEventListener('click', toggleSubmenu);
+      chev.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ') toggleSubmenu(e);
       });
       item.appendChild(chev);
       item.insertAdjacentElement('afterend', box);
@@ -507,6 +515,8 @@
 
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
   document.addEventListener('click', function (e) {
+    /* A submenu arrow is a control inside a section row, not a navigation tap. */
+    if (e.target.closest && e.target.closest('.drawer-chev, .drawer-children')) return;
     if (e.target.closest && e.target.closest('.bottom-nav-item')) { close(); animatePage(); }
   });
 

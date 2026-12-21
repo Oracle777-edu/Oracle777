@@ -17,13 +17,20 @@
 .dashboard-page, .usmle-page, .fsp-page, .planner-page, .profile-page {
   position: relative;
   isolation: isolate;
+  /* Decorative circles must not create a horizontal scroll container. */
+  overflow-x: hidden;
+  overflow-x: clip;
+}
+html, body {
+  overflow-x: hidden;
+  overflow-x: clip;
 }
 .dashboard-page::before, .usmle-page::before {
   content: "";
   position: absolute;
   z-index: -1;
   top: 90px;
-  right: -70px;
+  right: 0;
   width: 220px;
   height: 220px;
   border: 1px solid color-mix(in srgb, var(--primary, #176b63) 10%, transparent);
@@ -272,6 +279,44 @@
   .ml-stat-value { font-size: 19px; }
   .ml-upcoming-title { white-space: normal; }
   .ml-upcoming-list li { align-items: flex-start; }
+}
+@media (max-width: 800px) {
+  .mobile-header { padding-right: 8px; }
+  .mobile-header .logo-word { font-size: 20px; }
+  .mobile-header .header-bell,
+  .mobile-header .mobile-avatar-btn { flex: none; }
+  .page-heading { align-items: flex-start; gap: 12px; }
+  .page-heading h1 { font-size: clamp(24px, 7vw, 32px); }
+  .dashboard-page, .usmle-page, .fsp-page, .planner-page, .profile-page { min-width: 0; }
+  .dashboard-hero { max-width: 100%; }
+  .ml-board-dots { gap: 2px; }
+  .ml-board-dot {
+    position: relative;
+    width: 32px;
+    height: 32px;
+    min-width: 32px;
+    border-radius: 50%;
+    background: transparent;
+  }
+  .ml-board-dot::after {
+    content: "";
+    position: absolute;
+    left: 50%; top: 50%;
+    width: 7px; height: 7px;
+    border-radius: 999px;
+    background: rgba(255,255,255,.42);
+    transform: translate(-50%, -50%);
+  }
+  .ml-board-dot[aria-current='true'] {
+    width: 32px;
+    border-radius: 50%;
+    background: transparent;
+  }
+  .ml-board-dot[aria-current='true']::after { width: 20px; background: #a7e6d8; }
+}
+@media (max-width: 360px) {
+  .metric-grid { grid-template-columns: 1fr; }
+  .metric-card:last-child { grid-column: auto; }
 }
 @media (prefers-reduced-motion: reduce) {
   .ml-board-slide { transition: none !important; }

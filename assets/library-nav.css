@@ -7,7 +7,12 @@
   .bottom-nav {
     inset: 0 auto 0 0;
     width: min(312px, 88vw);
+    min-height: 100vh;
     min-height: 100dvh;
+    height: 100vh;
+    height: 100dvh;
+    max-height: 100vh;
+    max-height: 100dvh;
     display: flex;
     flex-direction: column;
     align-items: stretch;
@@ -67,7 +72,7 @@
   /* стрелка подразделов — чип */
   .drawer-chev {
     margin-left: auto; flex: none;
-    width: 26px; height: 26px;
+    width: 40px; height: 40px;
     display: grid; place-items: center;
     border-radius: 9px;
     background: var(--surface-soft);
@@ -553,7 +558,8 @@
   border: 1px solid var(--border); background: var(--surface-soft);
   color: var(--text); font-size: 17px; line-height: 1; cursor: pointer;
 }
-.bp-body { overflow-y: auto; padding: 6px; -webkit-overflow-scrolling: touch; }
+.bp-body { min-height: 0; overflow-y: auto; padding: 6px; -webkit-overflow-scrolling: touch; }
+.bell-panel { box-sizing: border-box; }
 .bp-item { padding: 10px 12px; border-radius: 13px; }
 .bp-item + .bp-item { margin-top: 2px; }
 .bp-item.imp { background: color-mix(in srgb, #d97706 10%, transparent); }

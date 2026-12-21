@@ -4,6 +4,7 @@
   var SEEN_KEY = 'ml-ann-seen';
   var ANN_URL = 'https://textdb.dev/api/data/ml777-students-k4x9q2-announcements';
   var panel = null;
+  var panelOpenedAt = 0;
 
   function seenIds() {
     try {
@@ -18,8 +19,10 @@
   function clearDots() {
     document.querySelectorAll('.bell-btn').forEach(function (b) {
       b.classList.remove('has-new');
+      /* React owns this node. Hide it, but never removeChild() a React node:
+         removing it here makes the next React render crash the whole page. */
       var d = b.querySelector('.bell-dot');
-      if (d) d.remove();
+      if (d) d.style.display = 'none';
       b.setAttribute('aria-label', 'Уведомления');
     });
   }
@@ -39,6 +42,17 @@
     p.classList.remove('on');
     setTimeout(function () { if (p.parentNode) p.remove(); }, 200);
   }
+  function viewportSize() {
+    var doc = document.documentElement;
+    var visual = window.visualViewport;
+    var width = visual && visual.width ? visual.width : (window.innerWidth || doc.clientWidth);
+    var height = visual && visual.height ? visual.height : (window.innerHeight || doc.clientHeight);
+    /* innerWidth can be wider than the visual viewport when a decorative
+       element overflows. Never use that wider value to place a fixed panel. */
+    width = Math.min(width, doc.clientWidth || width);
+    height = Math.min(height, doc.clientHeight || height);
+    return { width: Math.max(320, width), height: Math.max(320, height) };
+  }
   function open(bell) {
     if (panel) { close(); return; }
     panel = document.createElement('div');
@@ -49,14 +63,27 @@
       '<div class="bp-head"><b>🔔 Уведомления</b><button type="button" class="bp-x" aria-label="Закрыть">×</button></div>' +
       '<div class="bp-body"><div class="bp-load">Загрузка…</div></div>';
     document.body.appendChild(panel);
+    panelOpenedAt = Date.now();
+    var viewport = viewportSize();
     var r = bell.getBoundingClientRect();
-    var w = Math.min(340, window.innerWidth - 24);
-    panel.style.width = w + 'px';
+    var w = Math.min(340, viewport.width - 24);
+    var left = r.right - w;
+    left = Math.max(12, Math.min(left, viewport.width - w - 12));
     var top = r.bottom + 10;
-    if (top > window.innerHeight - 140) top = Math.max(12, r.top - 140);
+    if (top > viewport.height - 140) top = Math.max(12, r.top - 140);
+    panel.style.width = w + 'px';
+    panel.style.maxWidth = (viewport.width - 24) + 'px';
+    panel.style.maxHeight = (viewport.height - 24) + 'px';
+    panel.style.left = left + 'px';
+    panel.style.right = 'auto';
     panel.style.top = top + 'px';
-    panel.style.right = Math.max(12, window.innerWidth - Math.min(r.right, window.innerWidth - 12)) + 'px';
-    requestAnimationFrame(function () { if (panel) panel.classList.add('on'); });
+    requestAnimationFrame(function () {
+      if (!panel) return;
+      panel.classList.add('on');
+      /* Clamp after content is measured, including long announcement lists. */
+      var maxTop = Math.max(12, viewport.height - panel.offsetHeight - 12);
+      if (top > maxTop) panel.style.top = maxTop + 'px';
+    });
     panel.querySelector('.bp-x').addEventListener('click', function (e) { e.stopPropagation(); close(); });
     fetchList();
   }
@@ -107,6 +134,20 @@
     if (panel && !(e.target.closest && e.target.closest('.bell-panel'))) close();
   }, true);
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
+  /* The rotating board can request notifications without inventing a channel
+     URL. Use the same visible bell and the same panel as a direct tap. */
+  window.addEventListener('ml:notifications', function () {
+    var bells = document.querySelectorAll('.bell-btn');
+    for (var i = 0; i < bells.length; i += 1) {
+      var r = bells[i].getBoundingClientRect();
+      if (r.width > 0 && r.height > 0) { open(bells[i]); return; }
+    }
+    if (bells.length) open(bells[0]);
+  });
   window.addEventListener('resize', close);
-  window.addEventListener('scroll', function () { if (panel) close(); }, true);
+  window.addEventListener('scroll', function () {
+    /* Playwright/touch navigation can scroll the clicked board action into
+       view immediately after opening. Do not mistake that for a user scroll. */
+    if (panel && Date.now() - panelOpenedAt > 600) close();
+  }, true);
 })();
