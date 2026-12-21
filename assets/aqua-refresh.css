@@ -121,3 +121,6 @@ html, body { background: var(--bg) !important; color: var(--text); }
 /* More breathing room in profile; remove retired prompts. */
 .wellness-banner, .install-card { display:none !important; }
 .subject-results { margin-bottom: 32px !important; }
+
+.ml-side-3d { margin-top:10px; border:1px solid color-mix(in srgb,var(--primary) 35%,transparent)!important; border-radius:14px; background:linear-gradient(125deg,color-mix(in srgb,var(--primary) 16%,var(--surface)),color-mix(in srgb,#8a70ec 14%,var(--surface)))!important; }
+.ml-side-3d-icon { display:grid; place-items:center; flex:none; width:24px; height:24px; border-radius:8px; color:#fff; background:linear-gradient(135deg,#09aabb,#805fe2); }

@@ -1,0 +1,14 @@
+.reader-open {display:inline-flex;align-items:center;margin:4px 0 12px;padding:10px 16px;border:1px solid color-mix(in srgb,var(--primary,#087e90) 45%,transparent);border-radius:12px;background:var(--surface,#fff);color:var(--primary,#087e90);font:700 14px/1.2 inherit;cursor:pointer}
+.ml-reader {box-sizing:border-box;width:min(900px,calc(100% - 24px));max-width:900px;max-height:calc(100dvh - 24px);padding:0;border:1px solid #9adbe1;border-radius:24px;background:#f0fbfb;color:#123447;box-shadow:0 25px 80px #001a2c88}
+.ml-reader::backdrop {background:#001b2dc9;backdrop-filter:blur(7px)}
+.ml-reader .reader-sheet {min-height:100%;background:hsl(182 40% var(--reader-bright,100%));padding:clamp(18px,4vw,42px)}
+.reader-header {display:flex;justify-content:space-between;align-items:flex-start;gap:16px;border-bottom:1px solid #bcd9da;padding-bottom:18px}
+.reader-header small {font-weight:800;letter-spacing:.13em;color:#0a8e9a}.reader-header h2 {font-size:clamp(22px,4vw,32px);line-height:1.2;margin:8px 0 0;color:#123447}
+.reader-close {flex:none;width:42px;height:42px;border:0;border-radius:14px;background:#d3f0f0;color:#174456;font-size:20px;cursor:pointer}
+.reader-controls {display:flex;flex-wrap:wrap;gap:16px 28px;padding:20px 0;color:#315565;font-size:14px;font-weight:700}
+.reader-controls label {display:flex;align-items:center;gap:10px}.reader-controls input {width:120px;accent-color:#0793a1}
+.reader-text {font-size:var(--reader-size,18px);line-height:1.8;max-width:68ch}.reader-text li {margin-bottom:.65em}.reader-text .term {font-weight:700;color:#087e90}
+.reader-note-label {display:block;margin:28px 0 10px;font-size:17px;font-weight:800;color:#123447}
+#reader-note {box-sizing:border-box;display:block;width:100%;resize:vertical;padding:14px;border-radius:14px;border:1px solid #abd3d8;background:#fff;color:#123447;font:16px/1.5 system-ui}.reader-saved {font-size:12px;color:#4d6874}
+.ml-reader :focus-visible,.reader-open:focus-visible {outline:3px solid #159caf;outline-offset:3px}
+@media(max-width:480px){.ml-reader {width:calc(100% - 12px);max-height:calc(100dvh - 12px);border-radius:18px}.reader-controls{display:grid}.reader-controls input{width:min(48vw,180px)}}

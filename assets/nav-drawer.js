@@ -461,6 +461,14 @@
         header.appendChild(b);
         b.addEventListener('click', function (e) { e.stopPropagation(); toggle(); });
       }
+      var sideNav = document.querySelector('.side-nav');
+      if (sideNav && !sideNav.querySelector('.ml-side-3d')) {
+        var lab = document.createElement('button');
+        lab.type = 'button'; lab.className = 'side-nav-item ml-side-3d';
+        lab.innerHTML = '<span class="ml-side-3d-icon" aria-hidden="true">✦</span><span>3D лаборатория</span>';
+        lab.addEventListener('click', function (e) { e.stopPropagation(); open3D(); });
+        sideNav.appendChild(lab);
+      }
       var nav = document.querySelector('.bottom-nav');
       if (nav) {
         /* профиль — всегда первый ряд */
