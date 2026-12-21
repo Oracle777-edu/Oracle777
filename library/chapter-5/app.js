@@ -204,14 +204,14 @@ function renderNotes() {
   $('sections').innerHTML = t.sections.map(([h, p], i) => {
     const { lead, rest } = splitSentences(p);
     return `
-    <section class="sec a${i % 4}" id="sec-${i + 1}">
-      <div class="sec-head"><span class="sec-num">${String(i + 1).padStart(2, '0')}</span><h3>${hl(h)}</h3></div>
+    <details class="sec a${i % 4}" id="sec-${i + 1}">
+      <summary class="sec-head"><span class="sec-num">${String(i + 1).padStart(2, '0')}</span><h3>${hl(h)}</h3></summary>
       <p class="lead">${hl(lead)}</p>
       ${rest.length ? `<ul class="bullets">${rest.map(x => `<li>${hl(x)}</li>`).join('')}</ul>` : ''}
-    </section>`;
+    </details>`;
   }).join('');
   /* ключевые факты — сетка */
-  const facts = t.facts || [];
+  const facts = []; /* Full notes open only after the learner chooses a topic. */
   let fw = document.getElementById('factsWrap');
   if (facts.length) {
     if (!fw) { fw = document.createElement('div'); fw.id = 'factsWrap'; fw.className = 'facts-wrap';
@@ -225,16 +225,16 @@ function renderNotes() {
 }
 
 /* ---------------- опросник (instant feedback) ---------------- */
-let pollOrder = [], pollAnswers = {}, pollPage = 0, pollView = 0;
+let pollOrder = [], pollAnswers = {}, pollPage = 0, pollView = 0, pollCount = 20;
 const POLL_SIZE = 25;
 function shuffledIdx(n) { const a = [...Array(n).keys()]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1));[a[i], a[j]] = [a[j], a[i]]; } return a; }
 function pollInit() { pollOrder = shuffledIdx(questions.length); pollAnswers = {}; pollPage = 0; }
 function pollRender() {
   const t = content[lang], w = ui[lang], L = li();
-  $('pollSub').textContent = w.pollSub;
+  $('pollSub').innerHTML = `${esc(w.pollSub)} · ${lang === 'ru' ? 'Всего в банке' : 'Total in bank'}: ${questions.length} <label>${lang === 'ru' ? 'Вопросов в занятии' : 'Questions per session'} <select id="pollCountSelect">${[10,20,50,100,questions.length].filter((n,i,a)=>n<=questions.length && a.indexOf(n)===i).map(n=>`<option value="${n}" ${n===pollCount?'selected':''}>${n}</option>`).join('')}</select></label>`;
   const all = pollOrder.length;
   /* лимит бесплатного доступа: Premium — всё; демо — первые 10; остальные главы — paywall */
-  const view = PREMIUM ? all : (demoChapter ? Math.min(FREE_POLL_Q, all) : 0);
+  const view = Math.min(pollCount, PREMIUM ? all : (demoChapter ? Math.min(FREE_POLL_Q, all) : 0));
   pollView = view;
   if (view === 0) {
     $('pollBar').innerHTML = '';
@@ -290,7 +290,7 @@ document.addEventListener('click', e => {
     if (pollAnswers[qIdx] === undefined) { pollAnswers[qIdx] = Number(o.dataset.j); pollRender(); }
   }
   const jump = e.target.closest('[data-jump]');
-  if (jump) { e.preventDefault(); toggleNav(false); const el = document.getElementById(jump.dataset.jump); if (el) el.scrollIntoView({ behavior: 'smooth' }); }
+  if (jump) { e.preventDefault(); toggleNav(false); const el = document.getElementById(jump.dataset.jump); if (el) { if (el.tagName === 'DETAILS') el.open = true; el.scrollIntoView({ behavior: 'smooth' }); } }
 });
 document.addEventListener('keydown', e => {
   if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('#pollList .opt')) { e.preventDefault(); e.target.click(); }
@@ -462,3 +462,5 @@ window.addEventListener('message', e => {
 try {
   if (window.parent !== window) window.parent.postMessage({ ml: 'premium-ready' }, '*');
 } catch (e) {}
+
+document.addEventListener('change', e => { if (e.target.id === 'pollCountSelect') { pollCount = Number(e.target.value); pollInit(); pollRender(); } });

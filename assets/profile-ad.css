@@ -2,3 +2,5 @@
 .ad-video-card { padding: 10px; background: linear-gradient(145deg,#09243d,#173d58) !important; border: 1px solid rgba(133,216,239,.25); }
 .ad-video-card .profile-ad-video { display: block; width: 100%; height: auto; aspect-ratio: 1280 / 732; object-fit: contain; border-radius: 12px; background: #071a2d; }
 .ad-video-card .ad-poster-button { margin: 10px 0 0; min-height: 42px; }
+.ad-sound-toggle { position:absolute; z-index:3; right:12px; top:12px; border:1px solid rgba(255,255,255,.65); border-radius:999px; padding:8px 12px; color:white; background:rgba(5,30,41,.78); font-weight:700; cursor:pointer; }
+.ad-sound-toggle:focus-visible { outline:3px solid #52e6ed; outline-offset:3px; }

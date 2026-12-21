@@ -7,7 +7,7 @@
   var raf = 0, busy = false, booksLoaded = false;
   var NY_DEADLINE = Date.parse('2027-01-03T00:00:00+05:00'); /* новогодняя акция до конца 2 января */
   var nyActive = Date.now() < NY_DEADLINE;
-  var LABEL = { dashboard:'Главная', usmle:'USMLE', books:'Книги', fsp:'FSP', german:'Языки', planner:'План', profile:'Профиль' };
+  var LABEL = { dashboard:'Главная', usmle:'USMLE', books:'Библиотека', fsp:'FSP', german:'Языки', planner:'План', profile:'Профиль' };
   var TREE = {
     usmle: ['Путь', 'Обзор', 'Обучение', 'Банк вопросов', 'Мои тесты', 'Ошибки', 'Статистика'],
     fsp: ['Лёгкий старт', 'Обзор', 'Кейсы FSP', 'Фразы', 'Глоссарий', 'Vokabeltest', 'Тесты', 'Советы'],
@@ -221,6 +221,8 @@
       kids.forEach(function (kid) {
         if (typeof kid === 'string') {
           box.appendChild(subRow(kid, { sec: id, tab: kid }, 1));
+        } else if (kid.book) {
+          box.appendChild(subRow(kid.t, { sec: id }, 1));
         } else if (kid.ch) {
           /* глава книги → каталог с глубоким переходом */
           box.appendChild(subRow(kid.t, { sec: id, ch: kid.ch }, 1));
@@ -284,7 +286,7 @@
       .then(function (r) { return r.ok ? r.text() : Promise.reject(); })
       .then(function (src) {
         var arr = new Function(src + ';return libraryChapters;')();
-        TREE.books = arr.map(function (row) { return { t: row[3] + '. ' + row[0], ch: row[3] }; });
+        TREE.books = [{ t: 'Kaplan · Патология', book: true }];
         buildTree();
       })
       .catch(function () {});

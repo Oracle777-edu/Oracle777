@@ -236,7 +236,7 @@
         statCard('time', 'clock', 'Время в тестах', results.length ? durationLabel(seconds) : '—', results.length + ' сохранённых тестов') +
         statCard('new-users', 'users', 'Новые пользователи', String(newUsers), 'за последние 7 дней') +
       '</div>' +
-      '<div class="ml-upcoming"><div class="ml-upcoming-head"><strong>Ближайшие планы</strong><button type="button" data-ml-go="planner">Открыть план →</button></div>' + planHtml + '</div>';
+      '';
   }
   function loadStats(host, force) {
     renderStats(host);
@@ -453,3 +453,15 @@
   }, 6500);
   window.addEventListener('beforeunload', function () { if (boardTimer) clearInterval(boardTimer); });
 })();
+
+/* Browsers allow sound only after an explicit user gesture. */
+document.addEventListener('click', function (event) {
+  var button = event.target.closest('.ad-sound-toggle');
+  if (!button) return;
+  var video = button.parentElement.querySelector('video');
+  if (!video) return;
+  video.muted = !video.muted;
+  button.setAttribute('aria-pressed', String(!video.muted));
+  button.textContent = video.muted ? 'Включить звук' : 'Выключить звук';
+  if (video.paused) video.play().catch(function () {});
+});

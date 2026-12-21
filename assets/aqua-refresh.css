@@ -118,3 +118,6 @@ html, body { background: var(--bg) !important; color: var(--text); }
  .ml-board-controls { margin-left:0; }
 }
 @media(prefers-reduced-motion:reduce) { .ml-board-art { transform:none; }.ml-board-art-symbol { transform:none; } }
+/* More breathing room in profile; remove retired prompts. */
+.wellness-banner, .install-card { display:none !important; }
+.subject-results { margin-bottom: 32px !important; }
