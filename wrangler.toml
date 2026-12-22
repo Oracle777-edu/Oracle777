@@ -1,0 +1,35 @@
+# Продовый конфиг Cloudflare Worker для Medilingua (API профилей на Cloudflare D1).
+# ВАЖНО:
+#  - main указывает НАПРЯМУЮ на продовый worker/src/worker.mjs (никакого тестового харнесса!).
+#  - Переменная ALLOW_TEST_HARNESS здесь НЕ должна быть включена ни в [vars], ни в secrets.
+#  - CI (.github/workflows/d1-isolated-check.yml) деплоит и тестирует ОТДЕЛЬНОГО временного воркера на ОТДЕЛЬНОЙ
+#    тестовой D1 с собственным временным wrangler.ci.toml и гарантированно удаляет оба в if: always().
+name = "mlp-api"
+main = "worker/src/worker.mjs"
+compatibility_date = "2025-06-01"
+account_id = "cc54249d828df4d40a5ff536c6f1b935"
+workers_dev = true
+
+[triggers]
+# 1) 0 3 * * 1 — еженедельно в понедельник 03:00 UTC: снимок D1 в mlp_snapshots (хранится до 12 последних weekly)
+#    + проверка флага legacy_bridge_enabled (bridge работает ТОЛЬКО из TextDB -> D1 при включённом флаге).
+# 2) */10 * * * * — каждые 10 минут: фоновый reconcileLegacy строго при legacy_bridge_enabled='1' (TextDB -> D1,
+#    мост НИЧЕГО не пишет обратно в TextDB). Weekly снимок на этом cron НЕ создаётся.
+crons = ["0 3 * * 1", "*/10 * * * *"]
+
+[vars]
+ALLOWED_ORIGINS = "https://oracle777-edu.github.io"
+LEGACY_REGISTRY_URL = "https://textdb.dev/api/data/ml777-students-k4x9q2"
+GRANTS_URL = "https://textdb.dev/api/data/ml777-students-k4x9q2-grants"
+REVOKE_URL = "https://textdb.dev/api/data/ml777-students-k4x9q2-revoke"
+MAX_DAILY_XP = "3000"
+CLAIM_RATE_MAX = "60"
+DEBUG_ERRORS = "0"
+# Публичные ключи ECDSA можно переопределить здесь при ротации; в core.mjs зашиты текущие (oM/yM/bN).
+# ADMIN_PUBLIC_KEY_SPKI (если используется отдельный ключ админки MLA2) и PREMIUM_PUBLIC_KEY / MOCK_PUBLIC_KEY / GRANT_PUBLIC_KEY:
+# лучше задавать через `wrangler secret put ...` или оставить дефолты PUBKEYS из shared/core.mjs.
+
+[[d1_databases]]
+binding = "DB"
+database_name = "mlp-students"
+database_id = "dc9c7395-12ac-4861-83cf-73227e43eaff"

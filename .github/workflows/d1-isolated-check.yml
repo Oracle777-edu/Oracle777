@@ -1,0 +1,190 @@
+name: d1-isolated-check
+
+# Запуск ТОЛЬКО вручную (workflow_dispatch). Никаких автоматических прогонов на push/PR.
+# Проверка проходит ИСКЛЮЧИТЕЛЬНО на временно созданных для этого запуска тестовой базе D1 и тестовом воркере
+# с синтетическими данными и моком реестра внутри тестовой D1 (к боевому TextDB и к боевой D1 обращений НЕТ).
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_isolated:
+        description: 'Понимаю, что создаются временные mlp-ci-test-* / mlp-ci-w-* ресурсы (боевые D1/TextDB не трогаются)'
+        required: true
+        default: 'yes'
+        type: choice
+        options:
+          - 'yes'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: d1-isolated-check
+  cancel-in-progress: false
+
+jobs:
+  isolated-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    # Имена детерминированы заранее (с уникальным номером запуска GHA) и лежат в env джоба:
+    # даже если шаг создания упадёт в середине (не успев сохранить state-файл), шаг очистки `if: always()`
+    # знает точные имена и всё равно удалит ресурсы. Оба имени гарантированно НЕ равны продовым!
+    env:
+      PROD_D1_DATABASE_ID_FORBIDDEN: dc9c7395-12ac-4861-83cf-73227e43eaff
+      CI_TEST_WORKER_NAME: mlp-ci-w-${{ github.run_id }}-${{ github.run_attempt }}
+      CI_TEST_D1_NAME: mlp-ci-test-${{ github.run_id }}-${{ github.run_attempt }}
+      CI_STATE_FILE: ${{ runner.temp }}/mlp-ci-state.json
+      CI_REPORT_DIR: ${{ runner.temp }}
+      SITE_DIR: ${{ github.workspace }}
+      CI: '1'
+
+    steps:
+      - name: Checkout репозитория (только код)
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Установка wrangler@4.86.0 во временную папку раннера (вне git-дерева)
+        run: |
+          npm install --prefix "$RUNNER_TEMP/wrangler-pkg" --no-audit --no-fund wrangler@4.86.0
+          echo "WRANGLER_JS=$RUNNER_TEMP/wrangler-pkg/node_modules/wrangler/bin/wrangler.js" >> "$GITHUB_ENV"
+          echo "WRANGLER_PKG_DIR=$RUNNER_TEMP/wrangler-pkg" >> "$GITHUB_ENV"
+          node "$RUNNER_TEMP/wrangler-pkg/node_modules/wrangler/bin/wrangler.js" --version
+
+      - name: Статические предохранители ДО любого обращения к Cloudflare
+        run: |
+          set -euo pipefail
+          node ci/cf-isolated-env.mjs self-test
+
+          # 1) В ci/ не должно быть боевого адреса реестра, папок backups или больших файлов реальных снимков:
+          test ! -e backups
+          test ! -e ci/backups
+          if grep -rn "textdb\.dev" ci/; then
+            echo "::error::В ci/ найден адрес боевого TextDB — запрещено изоляцией!"
+            exit 1
+          fi
+          big_files=$(find ci/ -type f -size +2M || true)
+          if [ -n "$big_files" ]; then
+            echo "::error::В ci/ найдены подозрительно большие файлы (>2MB — возможный реальный снимок): $big_files"
+            exit 1
+          fi
+
+          # 2) Продовый wrangler.toml не включает тестовый харнесс и ссылается на продовый worker.mjs:
+          if grep -E 'ALLOW_TEST_HARNESS\s*=\s*"1"' wrangler.toml; then
+            echo "::error::Продовый wrangler.toml включает ALLOW_TEST_HARNESS — стоп!"
+            exit 1
+          fi
+          grep -q 'worker/src/worker.mjs' wrangler.toml
+
+          # 3) Сам предохранитель воркфлоу: тестовые имена и будущий database_id не равны продовым:
+          if [ "$CI_TEST_D1_NAME" = "mlp-students" ]; then
+            echo "::error::Недопустимое имя тестовой D1"
+            exit 1
+          fi
+          case "$CI_TEST_D1_NAME" in
+            mlp-ci-test-*) ;;
+            *) echo "::error::Тестовая база D1 должна иметь префикс mlp-ci-test-"; exit 1 ;;
+          esac
+          case "$CI_TEST_WORKER_NAME" in
+            mlp-ci-w-*) ;;
+            *) echo "::error::Тестовый воркер должен иметь префикс mlp-ci-w-"; exit 1 ;;
+          esac
+
+      - name: Создание ИЗОЛИРОВАННОЙ тестовой D1 и временного тестового Worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID || secrets.CF_ACCOUNT_ID || vars.CLOUDFLARE_ACCOUNT_ID || vars.CF_ACCOUNT_ID }}
+          CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID || secrets.CLOUDFLARE_ACCOUNT_ID || vars.CF_ACCOUNT_ID || vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          node ci/cf-isolated-env.mjs up \
+            --worker-name "$CI_TEST_WORKER_NAME" \
+            --db-name "$CI_TEST_D1_NAME" \
+            --state-file "$CI_STATE_FILE"
+          test -n "${CI_TEST_D1_ID:-}" || test -f "$CI_STATE_FILE"
+
+      - name: Изолированный набор из 41 теста (против тестового Worker + тестовой D1)
+        run: |
+          set -euo pipefail
+          # Считываем точный URL временного воркера и id созданной им тестовой D1 из state-файла прогона:
+          readarray -t PAIRS < <(node -e '
+            const s = JSON.parse(require("fs").readFileSync(process.env.CI_STATE_FILE, "utf8"));
+            console.log("W=" + s.workerUrl);
+            console.log("D=" + s.databaseId);
+          ')
+          export TEST_W_URL="${PAIRS[0]#W=}"
+          export TEST_D_ID="${PAIRS[1]#D=}"
+
+          # Стопроцентный предохранитель перед запуском тестов:
+          if [ "$TEST_D_ID" = "$PROD_D1_DATABASE_ID_FORBIDDEN" ]; then
+            echo "::error::Попытка запустить тесты на ПРОДОВОЙ D1! Немедленная остановка."
+            exit 1
+          fi
+          case "$TEST_W_URL" in
+            https://"$CI_TEST_WORKER_NAME".*.workers.dev) ;;
+            *) echo "::error::URL тестового воркера ($TEST_W_URL) не соответствует ожидаемому временному имени!"; exit 1 ;;
+          esac
+
+          CI_TEST_WORKER_URL="$TEST_W_URL" CI_TEST_D1_ID="$TEST_D_ID" node ci/run-isolated-tests.mjs
+
+      - name: Доказательство, что тесты не писали файлы/снимки в репозиторий
+        if: always()
+        run: |
+          dirty=$(git status --porcelain)
+          if [ -n "$dirty" ]; then
+            echo "::warning::Тесты изменили файлы в рабочем дереве (все они синтетические, мы их удаляем для чистоты проверки):"
+            echo "$dirty"
+            exit 1
+          fi
+          echo "OK: git status чистый, в репозитории нет ни бэкапов, ни state-файлов."
+
+      - name: Короткая сводка тестов (если отчёт создан)
+        if: always()
+        continue-on-error: true
+        run: |
+          node -e '
+            const fs = require("fs"), path = require("path");
+            const f = path.join(process.env.CI_REPORT_DIR || "/tmp", "ci-results.json");
+            if (fs.existsSync(f)) {
+              const s = JSON.parse(fs.readFileSync(f, "utf8"));
+              console.log(`Тесты (${s.mode}): ${s.passed}/${s.total} passed, failed=${s.failed}`);
+              for (const r of s.results.filter(x => !x.ok)) console.log("FAIL:", r.name, String(r.error || "").slice(0, 300));
+            }
+          '
+
+      - name: 'УДАЛЕНИЕ временных ресурсов (if: always — d1 delete -y и wrangler delete --force)'
+        if: always()
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID || secrets.CF_ACCOUNT_ID || vars.CLOUDFLARE_ACCOUNT_ID || vars.CF_ACCOUNT_ID }}
+          CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID || secrets.CLOUDFLARE_ACCOUNT_ID || vars.CF_ACCOUNT_ID || vars.CLOUDFLARE_ACCOUNT_ID }}
+          CI: '1'
+        run: |
+          set +e
+          # 1) Удаление через скрипт (предохранители по префиксам вшиты внутрь, удаляет и ресурсы из state):
+          node ci/cf-isolated-env.mjs down \
+            --state-file "$CI_STATE_FILE" \
+            --worker-name "$CI_TEST_WORKER_NAME" \
+            --db-name "$CI_TEST_D1_NAME"
+
+          # 2) Явный страховочный проход ровно по требуемым командам wrangler (CI=1), с жёсткой проверкой префиксов в bash:
+          case "$CI_TEST_WORKER_NAME" in
+            mlp-ci-w-*)
+              node "$WRANGLER_JS" delete "$CI_TEST_WORKER_NAME" --force || true
+              ;;
+            *)
+              echo "::error::Отказ удаления воркера без префикса mlp-ci-w-: $CI_TEST_WORKER_NAME"
+              ;;
+          esac
+          case "$CI_TEST_D1_NAME" in
+            mlp-ci-test-*)
+              node "$WRANGLER_JS" d1 delete "$CI_TEST_D1_NAME" -y || true
+              ;;
+            *)
+              echo "::error::Отказ удаления базы без префикса mlp-ci-test-: $CI_TEST_D1_NAME"
+              ;;
+          esac
+          exit 0

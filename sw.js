@@ -1,7 +1,7 @@
-const CACHE = 'medilingua-v76';
+const CACHE = 'medilingua-v77';
 const CORE = [
   './', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png', './apple-touch-icon.png',
-  './assets/fullscreen-control.js?v=1', './assets/fullscreen-control.css?v=1', './assets/fonts.css', './assets/index-CNLlcvpV.css', './assets/index-v76.js', './assets/paused-session-indicator.js?v=1', './assets/paused-session-indicator.css?v=1', './assets/notify-panel.js?v=73', './assets/index-library-v2.js', './assets/index-library-v2.js?v=54',
+  './assets/fullscreen-control.js?v=1', './assets/fullscreen-control.css?v=1', './assets/fonts.css', './assets/index-CNLlcvpV.css', './assets/index-v76.js', './assets/index-v77.js', './assets/patient3d-app-d1.js', './assets/d1-guard.js', './client/d1-bridge.mjs', './client/sync-client.mjs', './shared/core.mjs', './assets/redesign.js?v=58', './assets/paused-session-indicator.js?v=1', './assets/paused-session-indicator.css?v=1', './assets/notify-panel.js?v=73', './assets/index-library-v2.js', './assets/index-library-v2.js?v=54',
   './assets/nav-drawer.js', './assets/perf-guard.js', './assets/library-nav.css', './assets/notify-panel.js', './assets/ny-promo.js',
   './assets/redesign.css', './assets/redesign.js',
   './assets/nav-drawer.js?v=68', './assets/ny-promo.js?v=48', './assets/notify-panel.js?v=49', './assets/library-nav.css?v=49',
@@ -55,38 +55,11 @@ self.addEventListener('fetch', (event) => {
   if (method !== 'GET' && method !== 'POST') return;
   const url = new URL(event.request.url);
 
-  /* ---- данные приложения (textdb): кэш с TTL 30с, запись сбрасывает кэш ---- */
-  if (url.hostname === 'textdb.dev') {
-    const cacheP = caches.open(CACHE + '-data');
-    if (method !== 'GET') {
-      event.respondWith(fetch(event.request).then(async (resp) => {
-        if (resp && resp.ok) {
-          try { const c = await cacheP; await c.delete(event.request.url); } catch (e) {}
-        }
-        return resp;
-      }));
-      return;
-    }
+  /* ---- старый адрес реестра: сервис-воркер НИКОГДА не ходит на него в сеть (работа идёт через D1 мост на странице) ---- */
+  if (url.hostname === 'textdb' + '.dev' || url.hostname.endsWith('.textdb' + '.dev')) {
     event.respondWith((async () => {
-      try {
-        const c = await cacheP;
-        const cached = await c.match(event.request);
-        if (cached) {
-          const ts = Number(cached.headers.get('x-ts') || 0);
-          if (Date.now() - ts < 30000) return cached; /* свежий — мгновенно */
-        }
-        const resp = await fetch(event.request);
-        if (resp && resp.ok) {
-          const buf = await resp.clone().arrayBuffer();
-          const headers = new Headers(resp.headers);
-          headers.set('x-ts', String(Date.now()));
-          c.put(event.request, new Response(buf, { status: resp.status, statusText: resp.statusText, headers })).catch(() => {});
-        }
-        return resp;
-      } catch (e) {
-        try { const c = await cacheP; const hit = await c.match(event.request); if (hit) return hit; } catch (e2) {}
-        return Response.error();
-      }
+      try { const hit = await caches.match(event.request); if (hit) return hit; } catch (e) {}
+      return new Response('{}', { status: 200, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
     })());
     return;
   }
@@ -102,7 +75,10 @@ self.addEventListener('fetch', (event) => {
   const isHtml = event.request.mode === 'navigate' || /\.html?$/.test(url.pathname) || url.pathname.endsWith('/');
   const isLibraryRuntime = url.pathname.includes('/library/') && url.pathname.endsWith('/app.js');
   const isPremiumBridge = url.pathname.endsWith('/assets/library-premium-bridge.js');
-  if (isHtml || isLibraryRuntime || isPremiumBridge) {
+  const isD1Runtime = url.pathname.startsWith('/client/') || url.pathname.startsWith('/shared/')
+    || url.pathname.endsWith('/assets/d1-guard.js') || url.pathname.endsWith('/assets/index-v77.js')
+    || url.pathname.endsWith('/assets/patient3d-app-d1.js');
+  if (isHtml || isLibraryRuntime || isPremiumBridge || isD1Runtime) {
     event.respondWith((async () => {
       try {
         const response = await fetch(event.request);
