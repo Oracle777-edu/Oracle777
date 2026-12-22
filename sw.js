@@ -1,7 +1,9 @@
-const CACHE = 'medilingua-v77';
+const CACHE = 'medilingua-v78';
+const NOTIFY_SUFFIXES = ['-admin-events', '-admin-events-done', '-admin-notify-settings'];
+
 const CORE = [
   './', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png', './apple-touch-icon.png',
-  './assets/fullscreen-control.js?v=1', './assets/fullscreen-control.css?v=1', './assets/fonts.css', './assets/index-CNLlcvpV.css', './assets/index-v76.js', './assets/index-v77.js', './assets/patient3d-app-d1.js', './assets/d1-guard.js', './client/d1-bridge.mjs', './client/sync-client.mjs', './shared/core.mjs', './assets/redesign.js?v=58', './assets/paused-session-indicator.js?v=1', './assets/paused-session-indicator.css?v=1', './assets/notify-panel.js?v=73', './assets/index-library-v2.js', './assets/index-library-v2.js?v=54',
+  './assets/fullscreen-control.js?v=1', './assets/fullscreen-control.css?v=1', './assets/fonts.css', './assets/index-CNLlcvpV.css', './assets/index-v76.js', './assets/index-v77.js', './assets/patient3d-app-d1.js', './assets/d1-guard.js', './client/d1-bridge.mjs', './client/sync-client.mjs', './shared/core.mjs', './shared/notify-bridge.mjs', './assets/redesign.js?v=58', './assets/paused-session-indicator.js?v=1', './assets/paused-session-indicator.css?v=1', './assets/notify-panel.js?v=73', './assets/index-library-v2.js', './assets/index-library-v2.js?v=54',
   './assets/nav-drawer.js', './assets/perf-guard.js', './assets/library-nav.css', './assets/notify-panel.js', './assets/ny-promo.js',
   './assets/redesign.css', './assets/redesign.js',
   './assets/nav-drawer.js?v=68', './assets/ny-promo.js?v=48', './assets/notify-panel.js?v=49', './assets/library-nav.css?v=49',
@@ -55,8 +57,16 @@ self.addEventListener('fetch', (event) => {
   if (method !== 'GET' && method !== 'POST') return;
   const url = new URL(event.request.url);
 
-  /* ---- старый адрес реестра: сервис-воркер НИКОГДА не ходит на него в сеть (работа идёт через D1 мост на странице) ---- */
+  /* ---- старый адрес реестра: сервис-воркер НЕ ходит в сеть за профилями (они теперь в D1, мост на странице) ----
+     НО очередь уведомлений админки (-admin-events / -admin-events-done / -admin-notify-settings) читает
+     внешний Telegram/email-поллер прямо оттуда, и запирать её в кэш означало бы «бот молчит».
+     Для этих ключов запрос уходит в настоящую сеть (объединение документов делает мост). */
   if (url.hostname === 'textdb' + '.dev' || url.hostname.endsWith('.textdb' + '.dev')) {
+    const NOTIFY_BASE = 'ml777-students-k4x9q2';
+    const i = (url.pathname || '').indexOf('/api/data/');
+    const dataKey = i === -1 ? '' : decodeURIComponent(url.pathname.slice(i + '/api/data/'.length));
+    const isNotifyKey = NOTIFY_SUFFIXES.some((sfx) => dataKey === NOTIFY_BASE + sfx);
+    if (isNotifyKey) return; // без respondWith -> браузер делает реальный запрос
     event.respondWith((async () => {
       try { const hit = await caches.match(event.request); if (hit) return hit; } catch (e) {}
       return new Response('{}', { status: 200, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
@@ -72,12 +82,15 @@ self.addEventListener('fetch', (event) => {
   /* HTML и runtime библиотеки не должны оставаться старыми навсегда:
      сеть — приоритет, кэш — только offline fallback. Большие data.js
      в этот блок не входят и по-прежнему загружаются только при открытии главы. */
-  const isHtml = event.request.mode === 'navigate' || /\.html?$/.test(url.pathname) || url.pathname.endsWith('/');
+  const SCOPE_PATH = ((self.location.pathname.match(/^(.*\/)/) || ['', '/'])[1] || '/').replace(/\/+$/, '');
+  const relPath = (pathname) => (SCOPE_PATH && pathname.indexOf(SCOPE_PATH) === 0 ? pathname.slice(SCOPE_PATH.length) || '/' : pathname);
+  const rel = relPath(url.pathname);
+  const isHtml = event.request.mode === 'navigate' || /\.html?$/.test(rel) || rel.endsWith('/');
   const isLibraryRuntime = url.pathname.includes('/library/') && url.pathname.endsWith('/app.js');
   const isPremiumBridge = url.pathname.endsWith('/assets/library-premium-bridge.js');
-  const isD1Runtime = url.pathname.startsWith('/client/') || url.pathname.startsWith('/shared/')
-    || url.pathname.endsWith('/assets/d1-guard.js') || url.pathname.endsWith('/assets/index-v77.js')
-    || url.pathname.endsWith('/assets/patient3d-app-d1.js');
+  const isD1Runtime = rel.startsWith('/client/') || rel.startsWith('/shared/')
+    || rel.endsWith('/assets/d1-guard.js') || rel.endsWith('/assets/index-v77.js')
+    || rel.endsWith('/assets/patient3d-app-d1.js');
   if (isHtml || isLibraryRuntime || isPremiumBridge || isD1Runtime) {
     event.respondWith((async () => {
       try {

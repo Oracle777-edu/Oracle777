@@ -30,6 +30,12 @@ import {
   verifyGrantCode,
   PUBKEYS,
 } from '../shared/core.mjs';
+import {
+  isNotifyLegacyKey,
+  buildMergedBody,
+  pushRetry,
+  dropRetry,
+} from '../shared/notify-bridge.mjs';
 
 // Реальный workers.dev-адрес аккаунта: субдомен azizsamiev161 (проверено GET /accounts/<id>/workers/subdomain
 // и фактическим деплоем: https://mlp-api.azizsamiev161.workers.dev/v1/health -> {"ok":true,"profiles":92}).
@@ -43,6 +49,7 @@ const LS_REVOKE_LOCAL = 'ml-d1-local-revoke-map-v1';
 const LS_METRIC_CURSOR = 'ml-d1-metric-cursor-v1';
 const LS_PENDING_REDEEM = 'ml-d1-pending-redeems-v1';
 const LS_LOCAL_PROFILE_GUARD = 'ml-d1-local-redeem-guard-v1';
+const LS_NOTIFY_RETRY = 'ml-d1-notify-retry-v1';
 const LS_CREDS_KEY = 'ml-d1-sync-creds-v1';
 const LS_OWN_BLOCK_HINT = 'ml-d1-last-server-block-v1';
 const LIFETIME_SEC = 4102444800; // 2100-01-01 UTC — согласовано с premiumActive/premiumUntil в приложении и библиотеке
@@ -1458,10 +1465,108 @@ function legacyKeyFromUrl(u) {
   return decodeURIComponent(p.slice(idx + '/api/data/'.length));
 }
 
+// ---------- Проброс очереди уведомлений админки (Telegram/email-поллер) ----------
+// События админки (registration / error_spike / visit_entry / premium_interest / ...) читает
+// ВНЕШНИЙ поллер прямо со старого хоста, поэтому их нельзя запирать в localStorage этого браузера:
+// иначе бот глохнет полностью (что и случилось после перехода на D1). При этом наивный проброс
+// тоже плох: документ — это один массив, и две вкладки, сделавшие read-modify-write одновременно,
+// стирают события друг друга (в боёвке из 301 события обработано было только 131).
+// Поэтому: читаем удалённый документ, объединяем по id (shared/notify-bridge.mjs) и пишем результат.
+const LEGACY_DATA_BASE = 'https://' + LEGACY_FETCH_HOST + '/api/data/';
+
+function notifyRetryQueue() {
+  const q = lsGetJson(LS_NOTIFY_RETRY, []);
+  return Array.isArray(q) ? q : [];
+}
+
+function notifyRetrySave(q) {
+  lsSetJson(LS_NOTIFY_RETRY, Array.isArray(q) ? q.slice(-200) : []);
+}
+
+async function notifyRemoteGet(urlStr) {
+  const r = await nativeFetch(urlStr, { method: 'GET', cache: 'no-store' });
+  if (!r.ok) throw new Error('notify GET ' + r.status);
+  const t = await r.text();
+  if (!t || t === 'Not Found') return null;
+  try { return JSON.parse(t); } catch { return null; }
+}
+
+async function notifyRemotePost(urlStr, body) {
+  const r = await nativeFetch(urlStr, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+    cache: 'no-store',
+  });
+  if (!r.ok) throw new Error('notify POST ' + r.status);
+  return r;
+}
+
+async function handleNotifyFetch(u, key, method, init, inputObj) {
+  const urlStr = LEGACY_DATA_BASE + encodeURIComponent(key);
+  if (method === 'GET') {
+    try {
+      const remote = await notifyRemoteGet(urlStr);
+      const val = remote === null ? (getAuxStore()[key] || {}) : remote;
+      setAuxEntry(key, val);
+      return jsonResponse(val, 200);
+    } catch {
+      const store = getAuxStore();
+      // Офлайн: показываем последнее известное состояние, а не пустую очередь.
+      if (Object.prototype.hasOwnProperty.call(store, key)) return jsonResponse(store[key], 200);
+      return new Response('Not Found', { status: 404 });
+    }
+  }
+  let raw = init && init.body !== undefined && init.body !== null ? init.body : null;
+  if (raw === null && inputObj && typeof inputObj.clone === 'function') {
+    try { raw = await inputObj.clone().text(); } catch { raw = '{}'; }
+  }
+  let incoming;
+  try { incoming = JSON.parse(typeof raw === 'string' && raw ? raw : '{}'); } catch { incoming = {}; }
+  let remote = null;
+  try { remote = await notifyRemoteGet(urlStr); } catch {}
+  const merged = buildMergedBody(key, LEGACY_REGISTRY_KEY, remote, incoming);
+  setAuxEntry(key, merged.body);
+  try {
+    await notifyRemotePost(urlStr, merged.body);
+    notifyRetrySave(dropRetry(notifyRetryQueue(), { key }));
+    return jsonResponse({ ok: true, passedThrough: true, added: merged.added || 0 }, 200);
+  } catch {
+    // Сеть легаси-хоста недоступна — событие не выбрасываем: копим в localStorage и дозапишем.
+    notifyRetrySave(pushRetry(notifyRetryQueue(), { key, body: merged.body, at: Date.now() }));
+    return jsonResponse({ ok: true, queued: true }, 200);
+  }
+}
+
+async function flushNotifyRetries() {
+  const queue = notifyRetryQueue();
+  if (!queue.length) return { attempted: 0, sent: 0, left: 0 };
+  let sent = 0;
+  for (const item of queue) {
+    if (!item || typeof item.key !== 'string' || !isNotifyLegacyKey(LEGACY_REGISTRY_KEY, item.key)) {
+      notifyRetrySave(dropRetry(notifyRetryQueue(), item));
+      continue;
+    }
+    const urlStr = LEGACY_DATA_BASE + encodeURIComponent(item.key);
+    try {
+      let remote = null;
+      try { remote = await notifyRemoteGet(urlStr); } catch {}
+      const merged = buildMergedBody(item.key, LEGACY_REGISTRY_KEY, remote, item.body);
+      await notifyRemotePost(urlStr, merged.body);
+      setAuxEntry(item.key, merged.body);
+      notifyRetrySave(dropRetry(notifyRetryQueue(), item));
+      sent++;
+    } catch { /* попробуем в следующий раз */ }
+  }
+  return { attempted: queue.length, sent, left: notifyRetryQueue().length };
+}
+
 async function handleLegacyFetch(u, init, methodArg, inputObj = null) {
   const key = legacyKeyFromUrl(u);
   const method = String(methodArg || (init && init.method) || 'GET').toUpperCase();
   if (!key || !key.startsWith(LEGACY_REGISTRY_KEY)) return new Response('Not Found', { status: 404 });
+
+  if (isNotifyLegacyKey(LEGACY_REGISTRY_KEY, key)) return handleNotifyFetch(u, key, method, init, inputObj);
 
   if (method === 'GET') {
     if (key === LEGACY_REGISTRY_KEY) {
@@ -1563,6 +1668,7 @@ window.addEventListener('online', () => {
   setTimeout(() => {
     syncCredsFromStorageToClient();
     void pullOwnProfile();
+    void flushNotifyRetries();
   }, 500);
 });
 
@@ -1585,6 +1691,8 @@ function syncCredsFromStorageToClient() {
 // ---------- Публичный интерфейс моста ----------
 const bridge = {
   get apiUrl() { return getApiUrl(); },
+  notifyQueue: () => notifyRetryQueue(),
+  flushNotifyRetries: () => flushNotifyRetries(),
   syncClient,
   client: syncClient,
   state: bridgeState,
@@ -1675,3 +1783,6 @@ try {
 setInterval(() => {
   if (syncClient.token && syncClient.profileId) void flushPendingRedeems();
 }, 30000);
+// Очередь уведомлений: дозаписываем то, что не ушло при офлайне (поллер читает старый хост).
+setInterval(() => { void flushNotifyRetries(); }, 60000);
+try { window.addEventListener('focus', () => { void flushNotifyRetries(); }); } catch {}
