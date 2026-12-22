@@ -69,6 +69,28 @@ node scripts/deploy-production.mjs --verify-only      # 5) сверка прод
    `assets/index-v77.js`, `assets/d1-guard.js`, `client/d1-bridge.mjs`, `shared/core.mjs`, `sw.js` на 200.
    `assets/index-v76.js` остаётся доступным — у кэшированных вкладок есть путь назад.
 
+## Шаг 0 (важный): публичные ключи админа
+
+Воркер проверяет админ-действия (`MLA2` в `Authorization: Bearer`) по **`ADMIN_PUBLIC_KEY_SPKI`**, а если этого секрета
+нет — по зашитому в код ключу `GRANT_PUBLIC_KEY` (`bN` из `shared/core.mjs`). Ваш же ключ админа подписывает запросы
+в браузере и лежит только в `localStorage["ml-admin-grant-key"]`. Если он не тот, что зашит, то **сразу после
+переключения админ-панель начнёт отдавать 401** `admin_auth_required` на блокировках, выдачах и отзыве Premium.
+
+Проверьте до деплоя (приватная часть никуда не уходит, печатается только публичная):
+
+```bash
+node scripts/admin-public-key.mjs --ls-grant      # покажет готовый сниппет для DevTools Console в браузере админа
+node scripts/admin-public-key.mjs grant-key.pem   # если PEM лежит файлом
+```
+
+Скрипт сверит отпечаток с зашитыми `premium` / `mock` / `grant` и, при расхождении, выдаст точную команду:
+
+```bash
+echo '<SPKI из вывода>' | wrangler secret put ADMIN_PUBLIC_KEY_SPKI
+```
+
+Секреты применяются до `--worker` (или сразу после, это не перезапуск кода — но следующий `wrangler deploy` их подхватит).
+
 ## Ручная проверка после пуша (2 минуты)
 
 1. Откройте `https://oracle777-edu.github.io/Oracle777/` (hard reload, `sw.js` поднят до `medilingua-v77`).
@@ -77,6 +99,7 @@ node scripts/deploy-production.mjs --verify-only      # 5) сверка прод
 4. Админ-панель: «Пользователи» показывает реальные профили; «Выдать Premium»/«Убрать Premium» → в библиотеке
    глава 2 открывается/закрывается **без перезагрузки**; карточка Premium на Главная меняет счётчик.
 5. Код активации из Keygen (MLP2/MLM2/MLG2) активируется в модалке оплаты.
+6. DevTools → Console без ошибок, Network: админ-запросы `PATCH /v1/admin/profiles/...` дают **200**, а не 401 (см. «Шаг 0»).
 
 ## Откат
 
