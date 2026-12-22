@@ -1,7 +1,7 @@
 # Деплой D1-миграции в прод (GitHub Pages + Cloudflare Worker + D1)
 
 Живой сайт: `https://oracle777-edu.github.io/Oracle777/` (GitHub Pages, источник — ветка **`master`**, корень репозитория).
-API: Cloudflare Worker `mlp-api` → `https://mlp-api.atomicwork.workers.dev` (константа `DEFAULT_D1_API_URL` в `client/d1-bridge.mjs`).
+API: Cloudflare Worker `mlp-api` → `https://mlp-api.azizsamiev161.workers.dev` (константа `DEFAULT_D1_API_URL` в `client/d1-bridge.mjs`; субдомен workers.dev у аккаунта — `azizsamiev161`).
 Хранилище: база D1 `mlp-students` (`database_id` в `wrangler.toml`).
 
 ## Что происходит с данными (главное)
@@ -95,7 +95,7 @@ echo '<SPKI из вывода>' | wrangler secret put ADMIN_PUBLIC_KEY_SPKI
 
 1. Откройте `https://oracle777-edu.github.io/Oracle777/` (hard reload, `sw.js` поднят до `medilingua-v77`).
 2. Пройдите тест USMLE → XP должен появиться в лидерборде после авто-обновления (мост тянет профиль каждые 5 с).
-3. DevTools → Network: запросов к `textdb.dev` быть не должно; видны `mlp-api.atomicwork.workers.dev/v1/...`.
+3. DevTools → Network: запросов к `textdb.dev` быть не должно; видны `mlp-api.azizsamiev161.workers.dev/v1/...`.
 4. Админ-панель: «Пользователи» показывает реальные профили; «Выдать Premium»/«Убрать Premium» → в библиотеке
    глава 2 открывается/закрывается **без перезагрузки**; карточка Premium на Главная меняет счётчик.
 5. Код активации из Keygen (MLP2/MLM2/MLG2) активируется в модалке оплаты.

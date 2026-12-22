@@ -31,7 +31,10 @@ import {
   PUBKEYS,
 } from '../shared/core.mjs';
 
-export const DEFAULT_D1_API_URL = 'https://mlp-api.atomicwork.workers.dev';
+// Реальный workers.dev-адрес аккаунта: субдомен azizsamiev161 (проверено GET /accounts/<id>/workers/subdomain
+// и фактическим деплоем: https://mlp-api.azizsamiev161.workers.dev/v1/health -> {"ok":true,"profiles":92}).
+// Поменять без перевыпуска сайта можно через localStorage['ml-d1-api-url'] или meta[name="mlp-d1-api"].
+export const DEFAULT_D1_API_URL = 'https://mlp-api.azizsamiev161.workers.dev';
 const LEGACY_FETCH_HOST = 'textdb' + '.dev';
 const LEGACY_REGISTRY_KEY = 'ml777-students-k4x9q2';
 const LS_BLOCKED_LOCAL = 'ml-admin-blocked';
