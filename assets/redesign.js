@@ -353,9 +353,7 @@
       row.classList.remove('first');
       if (index === 0) row.classList.add('first');
     });
-    var meIndex = visibleRows.findIndex(function (row) { return row.classList.contains('me'); });
-    setTextNodes(panel.querySelector('.section-header .badge'), 'Ваше место: ' + (meIndex >= 0 ? meIndex + 1 : '—') + ' из ' + visibleRows.length);
-    setTextNodes(panel.querySelector('.section-header p'), 'Только реальные профили: демо-участники и искусственный XP не используются');
+    /* React owns the full rank and provenance text, including users beyond the first 50. */
     panel._mlRealSignature = rows.map(function (row) {
       return (row.textContent || '') + (row.style.display === 'none' ? '|hidden' : '|visible');
     }).join('|');

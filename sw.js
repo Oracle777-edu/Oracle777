@@ -1,11 +1,11 @@
-const CACHE = 'medilingua-v75';
+const CACHE = 'medilingua-v76';
 const CORE = [
   './', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png', './apple-touch-icon.png',
-  './assets/fullscreen-control.js?v=1', './assets/fullscreen-control.css?v=1', './assets/fonts.css', './assets/index-CNLlcvpV.css', './assets/index-v75.js', './assets/paused-session-indicator.js?v=1', './assets/paused-session-indicator.css?v=1', './assets/notify-panel.js?v=73', './assets/index-library-v2.js', './assets/index-library-v2.js?v=54',
+  './assets/fullscreen-control.js?v=1', './assets/fullscreen-control.css?v=1', './assets/fonts.css', './assets/index-CNLlcvpV.css', './assets/index-v76.js', './assets/paused-session-indicator.js?v=1', './assets/paused-session-indicator.css?v=1', './assets/notify-panel.js?v=73', './assets/index-library-v2.js', './assets/index-library-v2.js?v=54',
   './assets/nav-drawer.js', './assets/perf-guard.js', './assets/library-nav.css', './assets/notify-panel.js', './assets/ny-promo.js',
   './assets/redesign.css', './assets/redesign.js',
   './assets/nav-drawer.js?v=68', './assets/ny-promo.js?v=48', './assets/notify-panel.js?v=49', './assets/library-nav.css?v=49',
-  './assets/redesign.css?v=49', './assets/redesign.js?v=56',
+  './assets/redesign.css?v=49', './assets/redesign.js?v=57',
   './assets/notify-panel.js?v=50', './assets/aqua-theme.css?v=50', './assets/aqua-site.js?v=52', './assets/aqua-refresh.css?v=60', './assets/aqua-lab-modes.css?v=52', './assets/profile-ad.css?v=54',
   './assets/library-premium-bridge.js', './terms.html', './3d.html',
   './assets/patient-ml058-promo.webp',
