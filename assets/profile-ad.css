@@ -1,6 +1,14 @@
-/* Profile advertisement: landscape video, fully visible, no sound. */
-.ad-video-card { padding: 10px; background: linear-gradient(145deg,#09243d,#173d58) !important; border: 1px solid rgba(133,216,239,.25); }
-.ad-video-card .profile-ad-video { display: block; width: 100%; height: auto; aspect-ratio: 1280 / 732; object-fit: contain; border-radius: 12px; background: #071a2d; }
+/* Profile advertisement: landscape video, fully visible, autoplay muted.
+   .ad-video-card — позиционный контекст для кнопки звука: без position:relative
+   кнопка absolute «улетала» к верху страницы вместо угла видео. */
+.ad-video-card { position: relative; padding: 10px; background: linear-gradient(145deg,#09243d,#173d58) !important; border: 1px solid rgba(133,216,239,.25); }
+.ad-video-card .profile-ad-video { display: block; width: 100%; height: auto; aspect-ratio: 1280 / 732; object-fit: contain; border-radius: 12px; background: #071a2d; cursor: pointer; }
 .ad-video-card .ad-poster-button { margin: 10px 0 0; min-height: 42px; }
-.ad-sound-toggle { position:absolute; z-index:3; right:12px; top:12px; border:1px solid rgba(255,255,255,.65); border-radius:999px; padding:8px 12px; color:white; background:rgba(5,30,41,.78); font-weight:700; cursor:pointer; }
+.ad-sound-toggle { position: absolute; z-index: 3; top: 20px; right: 20px; min-height: 38px; padding: 8px 13px; border: 1px solid rgba(255,255,255,.65); border-radius: 999px; color: white; background: rgba(5,30,41,.78); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); box-shadow: 0 4px 14px rgba(0,0,0,.28); font-weight: 700; font-size: 12.5px; letter-spacing: .01em; cursor: pointer; transition: background .15s ease, border-color .15s ease, transform .15s ease; }
+.ad-sound-toggle:hover { background: rgba(5,30,41,.94); }
+.ad-sound-toggle:active { transform: scale(.96); }
+.ad-sound-toggle[aria-pressed="true"] { background: rgba(23,107,99,.92); border-color: rgba(255,255,255,.9); }
 .ad-sound-toggle:focus-visible { outline:3px solid #52e6ed; outline-offset:3px; }
+@media (max-width: 560px) {
+  .ad-sound-toggle { top: 16px; right: 16px; padding: 7px 11px; font-size: 12px; min-height: 34px; }
+}

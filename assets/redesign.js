@@ -452,14 +452,71 @@
   window.addEventListener('beforeunload', function () { if (boardTimer) clearInterval(boardTimer); });
 })();
 
-/* Browsers allow sound only after an explicit user gesture. */
-document.addEventListener('click', function (event) {
-  var button = event.target.closest('.ad-sound-toggle');
-  if (!button) return;
-  var video = button.parentElement.querySelector('video');
-  if (!video) return;
-  video.muted = !video.muted;
-  button.setAttribute('aria-pressed', String(!video.muted));
-  button.textContent = video.muted ? 'Включить звук' : 'Выключить звук';
-  if (video.paused) video.play().catch(function () {});
-});
+/* Browsers allow sound only after an explicit user gesture. Тап по самому видео
+   или по пилюле переключает звук; выбор запоминается, чтобы не включать заново
+   после каждого перехода на страницу. */
+(function () {
+  var SOUND_KEY = 'ml-ad-video-sound';
+  function soundWanted() { try { return localStorage.getItem(SOUND_KEY) === 'on'; } catch (e) { return false; } }
+  function rememberSound(on) { try { localStorage.setItem(SOUND_KEY, on ? 'on' : 'off'); } catch (e) {} }
+
+  function syncButton(video) {
+    var card = video.closest('.ad-video-card');
+    var button = card && card.querySelector('.ad-sound-toggle');
+    if (!button) return;
+    var text = video.muted ? '🔇 Включить звук' : '🔊 Выключить звук';
+    button.setAttribute('aria-pressed', String(!video.muted));
+    // Только при реальном изменении — иначе присваивание textContent порождает
+    // новую мутацию и MutationObserver зациклится.
+    if (button.textContent !== text) button.textContent = text;
+  }
+
+  function setSound(video, on) {
+    video.muted = !on;
+    rememberSound(on);
+    var attempt = video.play();
+    if (attempt && attempt.catch) {
+      attempt.catch(function () {
+        // Звук без жеста запрещён — откатываемся в muted, но предпочтение
+        // НЕ стираем: после первого жеста на сайте браузер разрешит снова.
+        if (video.muted) return;
+        video.muted = true;
+        var retry = video.play();
+        if (retry && retry.catch) retry.catch(function () {});
+        syncButton(video);
+      });
+    }
+    syncButton(video);
+  }
+
+  function toggle(video) { setSound(video, video.muted); }
+
+  document.addEventListener('click', function (event) {
+    if (!event.target || !event.target.closest) return;
+    var button = event.target.closest('.ad-sound-toggle');
+    if (button) {
+      var fromButton = button.parentElement && button.parentElement.querySelector('video');
+      if (fromButton) toggle(fromButton);
+      return;
+    }
+    var video = event.target.closest('.profile-ad-video');
+    if (video) toggle(video);
+  });
+
+  // Карточка рендерится React'ом заново при каждом заходе — восстанавливаем состояние.
+  function restore() {
+    var videos = document.querySelectorAll('.profile-ad-video');
+    for (var i = 0; i < videos.length; i++) {
+      var video = videos[i];
+      syncButton(video);
+      if (video._soundRestored) continue;
+      video._soundRestored = true;
+      if (soundWanted()) setSound(video, true);
+    }
+  }
+  restore();
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', restore);
+  try {
+    new MutationObserver(restore).observe(document.documentElement, { childList: true, subtree: true, characterData: true });
+  } catch (e) {}
+})();
