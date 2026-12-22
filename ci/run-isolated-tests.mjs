@@ -1139,6 +1139,32 @@ function registerLiveTests() {
     assert.equal(me.profile.premium, false); // поддельный premium-грант не сработал!
   });
 
+  test('Второстепенные легаси-ключи в D1: GET/POST /v1/kv/<key> для заявок, allowlist суффиксов, чужой ключ — 400', async () => {
+    const key = 'ml777-students-k4x9q2-orders';
+    const doc = { 'ord-kv-test': { id: 'ord-kv-test', kind: 'topup', status: 'details', price: 10, createdAt: new Date().toISOString() } };
+    const post = await (await fetch(`${apiBase}/v1/kv/${encodeURIComponent(key)}`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(doc),
+    })).json();
+    assert.equal(post.ok, true);
+    const got = await (await fetch(`${apiBase}/v1/kv/${encodeURIComponent(key)}`)).json();
+    assert.equal(got.ok, true);
+    assert.equal(got.value['ord-kv-test'].status, 'details');
+    // allowlist: визиты по хешу устройства — можно; произвольный ключ — 400; неизвестный валидный ключ — 404.
+    const visitsKey = 'ml777-students-k4x9q2-visits-' + 'a'.repeat(32);
+    const vPost = await fetch(`${apiBase}/v1/kv/${encodeURIComponent(visitsKey)}`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ events: [], totalEntries: 0 }),
+    });
+    assert.equal(vPost.status, 200);
+    const bad = await fetch(`${apiBase}/v1/kv/${encodeURIComponent('ml777-students-k4x9q2-secrets')}`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({}),
+    });
+    assert.equal(bad.status, 400);
+    const missing = await fetch(`${apiBase}/v1/kv/${encodeURIComponent('ml777-students-k4x9q2-office')}`);
+    assert.equal(missing.status, 404); // ключ ещё не заливали в тестовую базу
+    const missingVal = await missing.json();
+    assert.equal(missingVal.ok, false);
+  });
+
   test('CORS: GitHub Pages origin разрешён (preflight с Authorization), чужой домен не получает Access-Control-Allow-Origin', async () => {
     const pre = await fetch(`${apiBase}/v1/leaderboard`, {
       method: 'OPTIONS',

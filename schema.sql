@@ -107,6 +107,15 @@ CREATE TABLE IF NOT EXISTS mlp_legacy_sync (
   updated_at TEXT NOT NULL
 );
 
+-- Второстепенные легаси-документы TextDB (заявки на оплату, реквизиты, объявления, гранты,
+-- визиты/фидбеки устройств), переехавшие в D1 после закрытия второго облака.
+-- Значение — JSON-документ целиком (как в TextDB /api/data/<key>).
+CREATE TABLE IF NOT EXISTS mlp_kv (
+  key TEXT PRIMARY KEY,
+  value TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS mlp_config (
   key TEXT PRIMARY KEY,
   value TEXT NOT NULL

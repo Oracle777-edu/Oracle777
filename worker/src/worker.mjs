@@ -185,6 +185,48 @@ async function insertNewToken(env, profileId, tokenPlain, label = '') {
   ).bind(th, profileId, String(label || '').slice(0, 40), nowIso), hash: th };
 }
 
+// ---------- Второстепенные легаси-ключи TextDB (заявки, реквизиты, объявления, гранты, визиты, фидбеки) в D1 ----------
+// После закрытия второго облака эти документы живут в mlp_kv (целиком JSON, как в TextDB /api/data/<key>).
+// Суффиксы ключей, которые обслуживает D1-хранилище (без префикса ml777-students-k4x9q2):
+const KV_EXACT_SUFFIXES = new Set(['-orders', '-office', '-announcements', '-grants', '-revoke', '-blocked']);
+const KV_PREFIX_SUFFIX_RE = /^-(?:visits|feedback)-[0-9a-f]{8,64}$/;
+
+function isKvStorageKey(key) {
+  if (typeof key !== 'string' || key.length < 10 || key.length > 200) return false;
+  const base = 'ml777-students-k4x9q2';
+  if (!key.startsWith(base + '-')) return false;
+  const suffix = key.slice(base.length);
+  return KV_EXACT_SUFFIXES.has(suffix) || KV_PREFIX_SUFFIX_RE.test(suffix);
+}
+
+async function handleKvStorage(env, request, key, method) {
+  if (!isKvStorageKey(key)) return json(env, request, { ok: false, error: 'key_not_allowed' }, 400);
+  if (method === 'GET') {
+    try {
+      const row = await env.DB.prepare('SELECT value, updated_at FROM mlp_kv WHERE key = ?').bind(key).first();
+      if (!row) return json(env, request, { ok: false, error: 'not_found' }, 404);
+      let value = null;
+      try { value = JSON.parse(row.value); } catch { value = null; }
+      return json(env, request, { ok: true, key, value, updatedAt: row.updated_at });
+    } catch {
+      return json(env, request, { ok: false, error: 'd1_unavailable' }, 503);
+    }
+  }
+  if (method === 'POST' || method === 'PUT') {
+    const body = await readJsonBody(request, 250000);
+    if (body.error) return json(env, request, { ok: false, error: body.error }, body.status);
+    try {
+      await env.DB.prepare(
+        'INSERT INTO mlp_kv (key, value, updated_at) VALUES (?, ?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at',
+      ).bind(key, JSON.stringify(body.data ?? null), new Date().toISOString()).run();
+      return json(env, request, { ok: true, key });
+    } catch {
+      return json(env, request, { ok: false, error: 'd1_unavailable' }, 503);
+    }
+  }
+  return json(env, request, { ok: false, error: 'method_not_allowed' }, 405);
+}
+
 // ---------- Premium / Mock гранты из -grants (опциональная синхронизация с проверкой подписи ECDSA) ----------
 async function applySignedGrantsForProfile(env, row) {
   const grantUrl = env.GRANTS_URL || `${env.LEGACY_REGISTRY_URL || DEFAULT_TEXTDB_URL}-grants`;
@@ -200,7 +242,28 @@ async function applySignedGrantsForProfile(env, row) {
       return isPlainObject(j) ? j : null;
     } catch { return null; }
   };
-  const [grantsObj, revokeObj] = await Promise.all([fetchJson(grantUrl), fetchJson(revokeUrl)]);
+  // Основной источник — D1 (mlp_kv, ключи переехали из закрытого TextDB); текст-хост — резерв
+  // для CI-моков и переходного периода, пока не выполнена заливка mlp_kv.
+  const loadKvDoc = async (suffix) => {
+    try {
+      const r = await env.DB.prepare('SELECT value FROM mlp_kv WHERE key = ?').bind(`ml777-students-k4x9q2${suffix}`).first();
+      if (!r) return null;
+      const j = JSON.parse(r.value);
+      return isPlainObject(j) ? j : null;
+    } catch { return null; }
+  };
+  const [kvGrants, kvRevoke] = await Promise.all([loadKvDoc('-grants'), loadKvDoc('-revoke')]);
+  let grantsObj = kvGrants;
+  let revokeObj = kvRevoke;
+  if (grantsObj === null || revokeObj === null) {
+    // Резерв (CI-моки / период до заливки mlp_kv): догоняем недостающие документы с текст-хоста.
+    const [lg, lr] = await Promise.all([
+      grantsObj === null ? fetchJson(grantUrl) : Promise.resolve(null),
+      revokeObj === null ? fetchJson(revokeUrl) : Promise.resolve(null),
+    ]);
+    if (grantsObj === null) grantsObj = lg;
+    if (revokeObj === null) revokeObj = lr;
+  }
   // Если источник грантов недоступен — НЕ сбрасываем премиум в 0! Просто оставляем текущие значения в D1.
   if (!grantsObj) return { row, synced: false };
 
@@ -1061,6 +1124,12 @@ async function route(env, request) {
         .bind(codeHash, id, expSec, new Date().toISOString()).run();
       return json(env, request, { ok: true, code, purpose: 'recover', expiresAt: new Date(expSec * 1000).toISOString() });
     }
+  }
+
+  // Второстепенные легаси-ключи (заявки/реквизиты/объявления/гранты/визиты/фидбеки) — D1 mlp_kv.
+  const kvMatch = /^\/v1\/kv\/(.+)$/.exec(p);
+  if (kvMatch && (method === 'GET' || method === 'POST' || method === 'PUT')) {
+    return handleKvStorage(env, request, decodeURIComponent(kvMatch[1]), method);
   }
 
   if (p.startsWith('/v1/admin/')) {

@@ -1083,7 +1083,12 @@ async function adminGrant(opts = {}) {
   const expSec = Math.floor(Date.now() / 1000) + days * 86400;
 
   const rm = { ...revokeMapSync() };
-  if (rm[device]) { delete rm[device]; lsSetJson(LS_REVOKE_LOCAL, rm); setAuxEntry(LEGACY_REGISTRY_KEY + '-revoke', rm); }
+  if (rm[device]) {
+    delete rm[device];
+    lsSetJson(LS_REVOKE_LOCAL, rm);
+    setAuxEntry(LEGACY_REGISTRY_KEY + '-revoke', rm);
+    kvPushFireAndForget(LEGACY_REGISTRY_KEY + '-revoke', rm);
+  }
 
   if (kind === 'premium') {
     const body = isLife ? { premiumUntil: 0, premiumLifetime: true } : { premiumUntil: expSec, premiumLifetime: false };
@@ -1270,6 +1275,7 @@ async function adminRevokeAccess(device, kind = 'premium') {
     rm[target] = new Date().toISOString();
     lsSetJson(LS_REVOKE_LOCAL, rm);
     setAuxEntry(LEGACY_REGISTRY_KEY + '-revoke', rm);
+    kvPushFireAndForget(LEGACY_REGISTRY_KEY + '-revoke', rm);
   }
   if (target === localDeviceToken() || target === syncClient.profileId) {
     writeEntitlementsConsistent(ent);
@@ -1293,6 +1299,7 @@ async function setRevokeAdmin(device, revoke) {
     delete m[target];
     lsSetJson(LS_REVOKE_LOCAL, m);
     setAuxEntry(LEGACY_REGISTRY_KEY + '-revoke', m);
+    kvPushFireAndForget(LEGACY_REGISTRY_KEY + '-revoke', m);
     return true;
   }
   const r = await adminRevokeAccess(target, 'premium');
@@ -1538,6 +1545,46 @@ async function handleNotifyFetch(u, key, method, init, inputObj) {
   }
 }
 
+// ---------- Второстепенные легаси-ключи (заявки/реквизиты/объявления/гранты/визиты/фидбеки) → D1 через воркер ----------
+// После закрытия TextDB эти документы живут в D1 (mlp_kv) и обслуживаются воркером /v1/kv/<key>.
+// Ключи уведомлений админки (-admin-events*) СЮДА не входят: их по-прежнему читает внешний поллер с текст-хоста.
+const KV_DOC_SUFFIXES = ['-orders', '-office', '-announcements', '-grants', '-revoke', '-blocked'];
+function isKvDocKey(key) {
+  if (typeof key !== 'string' || !key.startsWith(LEGACY_REGISTRY_KEY + '-')) return false;
+  const suffix = key.slice(LEGACY_REGISTRY_KEY.length);
+  return KV_DOC_SUFFIXES.indexOf(suffix) !== -1 || /^-(?:visits|feedback)-[0-9a-f]{8,64}$/.test(suffix);
+}
+
+async function kvRemoteGet(key) {
+  try {
+    const r = await nativeFetch(`${getApiUrl()}/v1/kv/${encodeURIComponent(key)}`, {
+      method: 'GET', cache: 'no-store', signal: AbortSignal.timeout(6000),
+    });
+    if (r.status === 404) return { found: false };
+    if (!r.ok) return { error: true };
+    const j = await r.json().catch(() => null);
+    if (j && j.ok && Object.prototype.hasOwnProperty.call(j, 'value')) return { found: true, value: j.value };
+    return { error: true };
+  } catch { return { error: true }; }
+}
+
+async function kvRemotePost(key, value) {
+  const r = await nativeFetch(`${getApiUrl()}/v1/kv/${encodeURIComponent(key)}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(value === undefined ? null : value),
+    cache: 'no-store',
+    signal: AbortSignal.timeout(8000),
+  });
+  if (!r.ok) throw new Error('kv POST ' + r.status);
+  return true;
+}
+
+// Fire-and-forget продвижение локальных записей (например, карты отзывов) в D1.
+function kvPushFireAndForget(key, value) {
+  try { kvRemotePost(key, value).catch(() => {}); } catch { /* ignore */ }
+}
+
 async function flushNotifyRetries() {
   const queue = notifyRetryQueue();
   if (!queue.length) return { attempted: 0, sent: 0, left: 0 };
@@ -1583,9 +1630,34 @@ async function handleLegacyFetch(u, init, methodArg, inputObj = null) {
       }
       return jsonResponse(map.data, 200);
     }
-    if (key === LEGACY_REGISTRY_KEY + '-revoke') {
-      return jsonResponse({ ...revokeMapSync(), ...(getAuxStore()[key] || {}) }, 200);
+
+    // Второстепенные легаси-документы (заявки/реквизиты/объявления/гранты/визиты/фидбеки): источник — D1 через воркер.
+    if (isKvDocKey(key)) {
+      const remote = await kvRemoteGet(key);
+      if (remote.found) {
+        setAuxEntry(key, remote.value);
+        if (key === LEGACY_REGISTRY_KEY + '-revoke') {
+          const rv = remote.value && typeof remote.value === 'object' && !Array.isArray(remote.value) ? remote.value : {};
+          return jsonResponse({ ...rv, ...revokeMapSync(), ...(getAuxStore()[key] || {}) }, 200);
+        }
+        return jsonResponse(remote.value, 200);
+      }
+      // D1 недоступен или ключа ещё нет — резерв: локальный KV/последнее известное состояние.
+      const store = getAuxStore();
+      if (Object.prototype.hasOwnProperty.call(store, key)) {
+        if (key === LEGACY_REGISTRY_KEY + '-revoke') {
+          return jsonResponse({ ...revokeMapSync(), ...(store[key] || {}) }, 200);
+        }
+        return jsonResponse(store[key], 200);
+      }
+      if (key === LEGACY_REGISTRY_KEY + '-revoke') return jsonResponse({ ...revokeMapSync() }, 200);
+      if (key === LEGACY_REGISTRY_KEY + '-grants' || key === LEGACY_REGISTRY_KEY + '-blocked') {
+        return jsonResponse({}, 200);
+      }
+      if (remote.error) return new Response('Service Unavailable', { status: 503 });
+      return new Response('Not Found', { status: 404 });
     }
+
     const store = getAuxStore();
     if (Object.prototype.hasOwnProperty.call(store, key)) return jsonResponse(store[key], 200);
     if (key === LEGACY_REGISTRY_KEY + '-grants' || key === LEGACY_REGISTRY_KEY + '-blocked') {
@@ -1614,7 +1686,22 @@ async function handleLegacyFetch(u, init, methodArg, inputObj = null) {
     return jsonResponse({ ok: true }, 200);
   }
 
-  // Для второстепенных ключей сохраняем значение локально (браузер админа/пользователя), не отправляя ничего в старый реестр.
+  // Второстепенные легаси-ключи: сохраняем локально (зеркало на случай офлайна) и пробрасываем в D1 через воркер.
+  // Визиты/фидбеки — телеметрия: при недоступности D1 оставляем локальную копию и отвечаем ok (не роняем запись).
+  // Заявки/реквизиты/объявления/гранты — критичные: при недоступности D1 отвечаем 503, чтобы клиент не счёл запись доставленной.
+  if (isKvDocKey(key)) {
+    setAuxEntry(key, bodyVal);
+    const telemetry = /^-(?:visits|feedback)-/.test(key.slice(LEGACY_REGISTRY_KEY.length));
+    try {
+      await kvRemotePost(key, bodyVal);
+      return jsonResponse({ ok: true, persisted: 'd1' }, 200);
+    } catch {
+      if (telemetry) return jsonResponse({ ok: true, persisted: 'local' }, 200);
+      return new Response('Service Unavailable', { status: 503 });
+    }
+  }
+
+  // Прочие неизвестные ключи: сохраняем только локально, ничего не отправляя в старый реестр.
   setAuxEntry(key, bodyVal);
   return jsonResponse({ ok: true }, 200);
 }
