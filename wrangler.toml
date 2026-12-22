@@ -31,5 +31,5 @@ DEBUG_ERRORS = "0"
 
 [[d1_databases]]
 binding = "DB"
-database_name = "mlp-students"
+database_name = "medilingua"  # фактическое имя базы в аккаунте (проверено API); uuid ниже обязателен
 database_id = "dc9c7395-12ac-4861-83cf-73227e43eaff"

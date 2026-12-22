@@ -132,6 +132,17 @@ try {
   accountId = (process.env.CF_ACCOUNT_ID || process.env.CLOUDFLARE_ACCOUNT_ID || cfg.accountId).trim();
   backupDir = path.resolve(flagVal('--backup-dir') || path.join(os.homedir(), 'mlp-prod-backups'));
   W = wranglerCmd();
+  process.env.WRANGLER_SEND_METRICS = process.env.WRANGLER_SEND_METRICS || 'false';
+  // Wrangler пишет конфиг/логи в $XDG_CONFIG_HOME/.wrangler. Если по этому пути лежит файл, а не каталог
+  // (в песочнице ~/.config принадлежит root), переключаемся на временный каталог — иначе любая команда wrangler падает с ENOTDIR.
+  const cfgHome = process.env.XDG_CONFIG_HOME || path.join(os.homedir(), '.config');
+  try { fs.mkdirSync(path.join(cfgHome, '.wrangler', 'logs'), { recursive: true }); }
+  catch {
+    const alt = path.join(os.tmpdir(), 'mlp-wrangler-xdg');
+    fs.mkdirSync(alt, { recursive: true });
+    process.env.XDG_CONFIG_HOME = alt;
+    info(`XDG_CONFIG_HOME=${alt} (штатный каталог недоступен для записи)`);
+  }
 
   log(`Воркер:   ${cfg.name}  (${cfg.main})\nD1:       ${cfg.d1Name}  ${cfg.d1Id}\nАккаунт:  ${accountId}`);
   log(`API:      ${workerUrl}\nСайт:     ${siteUrl}\nБэкапы:   ${backupDir}\nwrangler: ${W.cmd} ${W.args.join(' ')}`.replace(/\n/g, '\n'));
@@ -162,19 +173,21 @@ try {
     if (!token) {
       info('CLOUDFLARE_API_TOKEN не задан → записывающие шаги недоступны (только --verify-only).');
     } else {
-      const who = wrangler(['whoami', '--json']);
-      const j = parseJson(who.out, 'wrangler whoami');
-      const accs = (j?.results?.accounts || []).map((a) => a.id);
-      if (!accs.includes(accountId)) bad(`Токен не имеет доступа к аккаунту ${accountId} (доступно: ${accs.join(', ') || 'нет'})`);
-      ok(`Токен активен, аккаунт ${accountId} подтверждён`);
-      const list = wrangler(['d1', 'list', '--json']);
-      const dbs = parseJson(list.out, 'wrangler d1 list');
-      const arr = Array.isArray(dbs) ? dbs : (dbs?.result || []);
-      const mine = arr.find((d) => (d.database_name || d.name) === cfg.d1Name);
-      if (!mine) bad(`Базы D1 «${cfg.d1Name}» нет в аккаунте. Создайте: wrangler d1 create ${cfg.d1Name} и впишите database_id в wrangler.toml (затем перезапустите)`);
-      if ((mine.database_id || mine.uuid) !== cfg.d1Id) bad(`База «${cfg.d1Name}» есть, но id=${mine.database_id || mine.uuid} ≠ ${cfg.d1Id} в wrangler.toml — правьте конфиг, а не базу`);
-      ok(`Боевая база найдена и совпадает с конфигом: ${cfg.d1Name} / ${cfg.d1Id}`);
-      report.db = mine;
+      // Узкий токен обычно НЕ имеет Account:Read -> whoami отдаёт пустой список аккаунтов, а d1 list пуст.
+      // Это не повод останавливаться: проверяем доступ напрямую к нужной базе по имени из wrangler.toml.
+      const who = wrangler(['whoami', '--json'], { allowFail: true });
+      let accs = [];
+      try { accs = (parseJson(who.out, 'wrangler whoami')?.results?.accounts || []).map((a) => a.id); } catch { /* узкий токен */ }
+      if (accs.length && !accs.includes(accountId)) bad(`Токен не имеет доступа к аккаунту ${accountId} (доступно: ${accs.join(', ')})`);
+      if (accs.length) ok(`Токен активен, аккаунт ${accountId} подтверждён`);
+      else info('У токена нет Account:Read — проверяю доступ напрямую к базе D1 вместо wrangler whoami/d1 list');
+      const inf = wrangler(['d1', 'info', cfg.d1Name, '--json'], { allowFail: true });
+      let got = null;
+      try { const j = parseJson(inf.out, 'wrangler d1 info'); got = j?.result ?? j; } catch { /* нет доступа или нет такой базы */ }
+      if (!got || !got.uuid) bad(`Нет доступа к базе «${cfg.d1Name}» (или её там нет): ${inf.out.replace(/\s+/g, ' ').slice(0, 200)}\n        Реальное имя базы могло отличаться от wrangler.toml — сверьтесь с дашбордом Cloudflare.`);
+      if (got.uuid !== cfg.d1Id) bad(`База «${cfg.d1Name}» имеет uuid=${got.uuid} ≠ ${cfg.d1Id} в wrangler.toml — правьте конфиг, а не базу`);
+      ok(`Боевая база подтверждена: ${cfg.d1Name} / ${cfg.d1Id} (${got.database_size ?? '?'} байт)`);
+      report.db = got;
     }
   });
 
