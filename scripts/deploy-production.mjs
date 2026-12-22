@@ -41,6 +41,7 @@ const doPublish = has('--publish') || has('--all');
 const verifyOnly = has('--verify-only');
 if (has('--apply-only') || has('--no-preflight')) throw new Error('Неизвестный флаг. См. шапку scripts/deploy-production.mjs');
 
+const snapCount = (rep) => Number(rep?.profileCount ?? rep?.verification?.expectedFromSnapshot ?? 0);
 const log = (...a) => console.log(...a);
 const ok = (m) => log(`  OK    ${m}`);
 const bad = (m) => { log(`  FAIL  ${m}`); throw new Error(m); };
@@ -224,11 +225,13 @@ try {
       if (rep.wroteToTextDb === true) bad('СКРИПТ СООБЩИЛ О ЗАПИСИ В СТАРЫЙ РЕЕСТР — это нарушение изоляции, остановлен');
       if (!rep.ok) bad(`verification не прошёл: ${JSON.stringify(rep.verification).slice(0, 400)}`);
       if (rep.leaderboardDiffCount) bad(`Разния по витринным полям на перенесённых строках: ${rep.leaderboardDiffCount}`);
-      ok(`Перенесено профилей из снимка: ${rep.profileCount} (snapshot ${rep.snapshotId}), promoted=${rep.promoted}`);
+      ok(`Перенесено профилей из снимка: ${snapCount(rep)} (snapshot ${rep.snapshotId}), promoted=${rep.promoted}`);
       report.snapshot = rep;
       const rows = d1query(cfg.d1Name, 'SELECT COUNT(*) AS c, SUM(CASE WHEN premium_until>0 OR premium_lifetime=1 THEN 1 ELSE 0 END) AS prem, SUM(CASE WHEN mock_until>0 THEN 1 ELSE 0 END) AS mock, SUM(xp) AS xp FROM mlp_profiles');
       log('  D1 после переноса: ' + JSON.stringify(rows[0] || rows));
-      const srcCount = rep.profileCount;
+      const srcCount = snapCount(rep);
+      // Раньше здесь было rep.profileCount, которого в отчёте apply нет -> сравнение 92 >= undefined всегда «успешно».
+      if (!srcCount) bad('В отчёте миграции нет числа профилей из снимка — сверять нечем, останавливаюсь');
       if (Number(rows[0]?.c ?? -1) < srcCount) bad(`В D1 строк (${rows[0]?.c}) меньше, чем в снимке (${srcCount}) — перенос неполный`);
       ok(`Строк в D1 достаточно: ${rows[0].c} >= ${srcCount}`);
       fs.copyFileSync(path.join(rep.backupDir, 'migration-report.json'), path.join(backupDir, 'last-migration-report.json'));
@@ -246,7 +249,7 @@ try {
       for (let i = 0; i < 10 && !h?.ok; i++) { h = fetchJson(`${workerUrl}/v1/health`, { allowFail: true }); if (!h?.ok) sleep(4000); }
       if (!h?.ok) bad(`Живой ${workerUrl}/v1/health не отвечает ok:true: ${JSON.stringify(h).slice(0, 200)}`);
       ok(`health: profiles=${h.profiles} cutoverState=${h.cutoverState} version=${h.version}`);
-      if (report.snapshot && Number(h.profiles) < report.snapshot.profileCount) bad(`Здорово, но профилей в проде (${h.profiles}) меньше, чем перенесли (${report.snapshot.profileCount})`);
+      if (report.snapshot && snapCount(report.snapshot) && Number(h.profiles) < snapCount(report.snapshot)) bad(`Воркер живой, но профилей видно (${h.profiles}) меньше, чем перенесли (${snapCount(report.snapshot)})`);
       const lb = fetchJson(`${workerUrl}/v1/leaderboard?limit=5`);
       if (!lb?.ok || !Array.isArray(lb.users) || !lb.users.length) bad('Лидерборд пуст — не публикуем сайт');
       ok(`Лидерборд живой: ${lb.count} профилей, топ: ${lb.users.slice(0, 3).map((u) => `${u.name}(${u.xp})`).join(', ')}`);
@@ -291,7 +294,7 @@ try {
 } finally {
   log('\n=== ИТОГ ===');
   for (const [s, r] of report.steps) log(`  ${r === 'ok' ? 'PASS' : 'FAIL'}  ${s}${r === 'ok' ? '' : ' — ' + r}`);
-  if (report.snapshot) log(`  snapshot: ${report.snapshot.snapshotId} · профилей: ${report.snapshot.profileCount} · sha256: ${String(report.snapshot.sha256).slice(0, 16)}…`);
+  if (report.snapshot) log(`  snapshot: ${report.snapshot.snapshotId} · профилей: ${snapCount(report.snapshot)} · sha256: ${String(report.snapshot.sha256).slice(0, 16)}…`);
   log(`  бэкапы: ${backupDir}`);
   log(process.exitCode ? '\nПрод НЕ изменён полностью — чините причину и перезапускайте шаг.' : '\nГотово.');
 }
