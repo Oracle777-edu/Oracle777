@@ -187,7 +187,7 @@
     var d = document.createElement('button');
     d.type = 'button';
     d.className = 'drawer-xrow drawer-3d-promo';
-    d.innerHTML = '<span class="x-ico drawer-3d-icon" aria-hidden="true"><img src="./assets/patient-ml058-promo.webp" alt=""></span><span><b>3D · Новинка</b><small>Пациент ML-058 · Premium</small></span>';
+    d.innerHTML = '<span class="x-ico drawer-3d-icon" aria-hidden="true"><img src="./assets/patient-ml058-promo.webp" alt=""></span><span><b>Clinical Patient Lab</b><small>Пациент ML-058 · Premium</small></span>';
     d.addEventListener('click', function (e) { e.stopPropagation(); run({ x: '3d' }); });
     return d;
   }
@@ -465,7 +465,7 @@
       if (sideNav && !sideNav.querySelector('.ml-side-3d')) {
         var lab = document.createElement('button');
         lab.type = 'button'; lab.className = 'side-nav-item ml-side-3d';
-        lab.innerHTML = '<span class="ml-side-3d-icon" aria-hidden="true">✦</span><span>3D лаборатория</span>';
+        lab.innerHTML = '<span class="ml-side-3d-icon" aria-hidden="true">✦</span><span>Clinical Patient Lab</span>';
         lab.addEventListener('click', function (e) { e.stopPropagation(); open3D(); });
         sideNav.appendChild(lab);
       }
