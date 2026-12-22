@@ -117,6 +117,18 @@
 
   function render(items, err) {
     if (!panel) return;
+    var pauses = [];
+    try {
+      var usmle = JSON.parse(localStorage.getItem('ml-paused-usmle-session') || 'null');
+      if (usmle && typeof usmle.leftAt === 'number') pauses.push({name:usmle.name || 'USMLE', leftAt:usmle.leftAt});
+      var local = JSON.parse(localStorage.getItem('ml-paused-local-tests') || '[]');
+      if (Array.isArray(local)) pauses = pauses.concat(local);
+    } catch (e) {}
+    var personal = pauses.filter(function (pause) { return pause && typeof pause.leftAt === 'number' && Date.now() - pause.leftAt < 600000; }).map(function (pause) {
+      var remaining = Math.max(1, Math.ceil((600000 - (Date.now() - pause.leftAt)) / 60000));
+      return { text: 'Незавершённый тест «' + String(pause.name || 'Тест').slice(0, 90) + '». Вернитесь в течение ' + remaining + ' мин. После этого незавершённая попытка будет аннулирована; завершённые результаты и XP сохранятся.', createdAt: new Date(pause.leftAt).toISOString(), important: true };
+    });
+    if (personal.length) { items = personal.concat(items); err = ''; }
     var body = panel.querySelector('.bp-body');
     if (!body) return;
     if (err) { body.innerHTML = '<div class="bp-empty">' + esc(err) + '</div>'; return; }
