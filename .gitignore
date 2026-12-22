@@ -1,0 +1,19 @@
+# Локальные артефакты миграции/прогона — никогда не попадают в репозиторий.
+# В backups/ лежат РЕАЛЬНЫЕ профили студентов (снимки старого реестра), их коммитить нельзя.
+backups/
+.wrangler/
+.writable-cache/
+node_modules/
+*.log
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+*.dev.vars
+.env
+.env.*
+!.env.example
+
+# Приватные ключи (админский grant-ключ, Premium-ключ) — только локально.
+*.pem
+*.key
+!icon.svg
