@@ -33,8 +33,10 @@ jobs:
       PROD_D1_DATABASE_ID_FORBIDDEN: dc9c7395-12ac-4861-83cf-73227e43eaff
       CI_TEST_WORKER_NAME: mlp-ci-w-${{ github.run_id }}-${{ github.run_attempt }}
       CI_TEST_D1_NAME: mlp-ci-test-${{ github.run_id }}-${{ github.run_attempt }}
-      CI_STATE_FILE: ${{ runner.temp }}/mlp-ci-state.json
-      CI_REPORT_DIR: ${{ runner.temp }}
+      # NB: ${{ runner.temp }} НЕДОПУСТИМ в job-level env (нет runner-контекста → GitHub 422
+      # «Unrecognized named-value» и мгновенный фейл прогона без единой джобы) — путь берём литеральный:
+      CI_STATE_FILE: /tmp/mlp-ci-state.json
+      CI_REPORT_DIR: /tmp
       SITE_DIR: ${{ github.workspace }}
       CI: '1'
 
@@ -106,7 +108,7 @@ jobs:
             --state-file "$CI_STATE_FILE"
           test -n "${CI_TEST_D1_ID:-}" || test -f "$CI_STATE_FILE"
 
-      - name: Изолированный набор из 41 теста (против тестового Worker + тестовой D1)
+      - name: Изолированный набор из 43 тестов (против тестового Worker + тестовой D1)
         run: |
           set -euo pipefail
           # Считываем точный URL временного воркера и id созданной им тестовой D1 из state-файла прогона:
