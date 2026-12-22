@@ -91,6 +91,30 @@ echo '<SPKI из вывода>' | wrangler secret put ADMIN_PUBLIC_KEY_SPKI
 
 Секреты применяются до `--worker` (или сразу после, это не перезапуск кода — но следующий `wrangler deploy` их подхватит).
 
+## Облачённый поллер уведомлений (Telegram/email, cron каждую минуту)
+
+Отправку уведомлений выполняет сам воркер: cron `* * * * *` → `runNotifyTick()`
+(`worker/src/notify.mjs` + `worker/src/notify-digest.mjs`). Журнал, настройки и отметки
+остаются на легаси-хосте под ключами `<base>-admin-events` / `-admin-notify-settings` /
+`-admin-events-done` — их же читает админ-панель. Внешний поллер
+(`MediLingua-src/tools/notify-poller.mjs`) больше НЕ нужен — запускать его нельзя
+(двойная отправка).
+
+Секреты (без них поллер ничего не шлёт, но читает очередь и пропускает устаревшие
+события; «тестовое уведомление» из админ-панели приходит в течение минуты):
+
+```bash
+echo -n '<токен бота>'   | XDG_CONFIG_HOME=/home/user/.wrangler-home wrangler secret put TELEGRAM_BOT_TOKEN
+echo -n '<chat id>'      | XDG_CONFIG_HOME=/home/user/.wrangler-home wrangler secret put TELEGRAM_CHAT_ID
+echo -n '<адрес почты>'  | XDG_CONFIG_HOME=/home/user/.wrangler-home wrangler secret put NOTIFY_EMAIL   # опционально, email-дубль
+```
+
+Проверка после выставления секретов: админ-панель → «Уведомления» → «Тестовое
+уведомление» → сообщение приходит в Telegram ≤60с, в журнале появляется отметка
+«отправлено», индикатор — «поллер активен» (порог 180с, heartbeat каждые 45с).
+`NOTIFY_EMAIL` использует formsubmit.co (при первой отправке на почту придёт письмо
+подтверждения — подтвердите один раз).
+
 ## Ручная проверка после пуша (2 минуты)
 
 1. Откройте `https://oracle777-edu.github.io/Oracle777/` (hard reload, `sw.js` поднят до `medilingua-v77`).

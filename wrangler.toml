@@ -15,7 +15,11 @@ workers_dev = true
 #    + проверка флага legacy_bridge_enabled (bridge работает ТОЛЬКО из TextDB -> D1 при включённом флаге).
 # 2) */10 * * * * — каждые 10 минут: фоновый reconcileLegacy строго при legacy_bridge_enabled='1' (TextDB -> D1,
 #    мост НИЧЕГО не пишет обратно в TextDB). Weekly снимок на этом cron НЕ создаётся.
-crons = ["0 3 * * 1", "*/10 * * * *"]
+# 3) * * * * * — каждую минуту: облачный поллер уведомлений (worker/src/notify.mjs):
+#    журнал/настройки/отметки на легаси-хосте, отправка в Telegram/email по секретам
+#    TELEGRAM_BOT_TOKEN / TELEGRAM_CHAT_ID / NOTIFY_EMAIL (wrangler secret put).
+#    На этом cron reconcile и weekly-снимок НЕ запускаются (ветка в scheduled()).
+crons = ["0 3 * * 1", "*/10 * * * *", "* * * * *"]
 
 [vars]
 ALLOWED_ORIGINS = "https://oracle777-edu.github.io"

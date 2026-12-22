@@ -20,6 +20,7 @@ import {
 } from '../../shared/core.mjs';
 import { DEFAULT_TEXTDB_URL, importFreshSnapshot, verifyImportedSnapshot, restoreFromSnapshot } from '../../shared/import-lib.mjs';
 import { reconcileLegacy } from '../../shared/reconcile.mjs';
+import { runNotifyTick } from './notify.mjs';
 import { gradeQuestionAnswers } from './verify-answers.mjs';
 
 const VERSION = '1.0.0';
@@ -918,6 +919,7 @@ async function handleAdminReconcile(env, request) {
 }
 
 export const WEEKLY_BACKUP_CRON = '0 3 * * 1'; // каждый понедельник 03:00 UTC
+export const NOTIFY_CRON = '* * * * *'; // каждую минуту: облачный поллер уведомлений (notify.mjs)
 
 // Неизменяемый снимок текущего состояния D1 (mlp_profiles) в таблицу mlp_snapshots.
 // Формат registry_json — словарь { [id]: rowToFullProfile(row) }, 100% совместимый с restoreFromSnapshot и --restore!
@@ -1168,6 +1170,18 @@ export default {
   async scheduled(event, env, ctx) {
     const cronExpr = String((event && event.cron) || '');
     ctx.waitUntil((async () => {
+      // Отдельный cron каждую минуту — только поллер уведомлений:
+      // reconcile/weekly-снимок на нём НЕ запускаем (иначе reconcile разросся бы с
+      // 144 до 1440 срабатываний в сутки).
+      if (cronExpr === NOTIFY_CRON) {
+        try {
+          const report = await runNotifyTick(env);
+          if (!report.ok || report.sent || report.marked) console.log('notify_tick', JSON.stringify(report));
+        } catch (e) {
+          console.error('notify_cron_error', String(e && e.message || e));
+        }
+        return;
+      }
       if (cronExpr === WEEKLY_BACKUP_CRON) {
         try {
           await createD1BackupSnapshot(env, { note: 'weekly-cron D1 snapshot', prefix: 'd1-weekly' });

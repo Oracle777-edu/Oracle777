@@ -78,7 +78,10 @@ async function handleMockApiKey(env, key, method, bodyText) {
     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
       return new Response('json object expected', { status: 400 });
     }
-    const allowed = cleanKey === REG_KEY || cleanKey.endsWith('-blocked') || cleanKey.endsWith('-grants') || cleanKey.endsWith('-revoke');
+    const allowed = cleanKey === REG_KEY || cleanKey.endsWith('-blocked') || cleanKey.endsWith('-grants') || cleanKey.endsWith('-revoke')
+      // Облачённый поллер уведомлений пишет отметки о доставке в легаси-документы —
+      // эти же ключи читает/пишет админ-панель, мок обязан их принимать:
+      || cleanKey.endsWith('-admin-events') || cleanKey.endsWith('-admin-events-done') || cleanKey.endsWith('-admin-notify-settings');
     if (!allowed) return new Response('Not Found', { status: 404 });
     await putStoredObj(env, cleanKey, parsed);
     if (cleanKey === REG_KEY) {
@@ -126,10 +129,37 @@ function makeFailingDb() {
   };
 }
 
+// DI fetch Telegram API для облачённого поллера уведомлений (notify.mjs берёт
+// telegramFetch(env) -> env.__notifyTgFetchImpl). Реальный api.telegram.org в CI
+// НЕ трогаем: успешный «отправленным» ответам кладём тело каждого сообщения в
+// ключ __tg_log__ таблицы мока, чтобы тест мог прочитать текст доставки.
+function makeTelegramMockFetch(env) {
+  return async (input, init = {}) => {
+    const urlStr = typeof input === 'string' ? input : (input && input.url) ? input.url : String(input);
+    const u = new URL(urlStr);
+    if (u.hostname !== 'api.telegram.org') {
+      throw new Error(`CI isolation: notify tried to fetch unexpected host ${u.hostname}`);
+    }
+    let body = {};
+    try { body = JSON.parse(String((init && init.body) || '{}')); } catch { body = {}; }
+    await ensureMockTable(env);
+    const r = await env.DB.prepare('SELECT body FROM ci_textdb_mock WHERE key = ?').bind('__tg_log__').all();
+    let logEntries = [];
+    try { logEntries = (r.results || [])[0] ? JSON.parse((r.results || [])[0].body) : []; } catch { logEntries = []; }
+    if (!Array.isArray(logEntries)) logEntries = [];
+    logEntries.push({ text: String(body.text || ''), chat_id: String(body.chat_id || ''), at: new Date().toISOString() });
+    await putStoredObj(env, '__tg_log__', logEntries);
+    return new Response(JSON.stringify({ ok: true, result: { message_id: logEntries.length } }), {
+      status: 200, headers: { 'Content-Type': 'application/json' },
+    });
+  };
+}
+
 function makeIsolatedWorkerEnv(env) {
   const proxy = new Proxy(env, {
     get(target, prop) {
       if (prop === '__legacyFetchImpl') return makeInternalMockFetch(env);
+      if (prop === '__notifyTgFetchImpl') return makeTelegramMockFetch(env);
       return target[prop];
     },
   });

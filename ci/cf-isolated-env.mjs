@@ -197,6 +197,8 @@ async function doUp(cli) {
     `CLAIM_RATE_MAX = "2000"`,
     `DEBUG_ERRORS = "1"`,
     `ALLOW_TEST_HARNESS = "1"`,
+    `TELEGRAM_BOT_TOKEN = "ci-fake-telegram-token"`,
+    `TELEGRAM_CHAT_ID = "424242"`,
     ``,
     `[[d1_databases]]`,
     `binding = "DB"`,

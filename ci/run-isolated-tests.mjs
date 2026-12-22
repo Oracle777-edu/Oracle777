@@ -1607,7 +1607,7 @@ function registerLiveTests() {
     const prodToml = fs.readFileSync(prodTomlPath, 'utf8');
     assert.ok(!/ALLOW_TEST_HARNESS\s*=\s*["']?1/.test(prodToml), 'Продовый wrangler.toml НЕ должен включать ALLOW_TEST_HARNESS!');
     assert.ok(prodToml.includes('worker/src/worker.mjs'), 'Продовый wrangler.toml main должен указывать на worker/src/worker.mjs');
-    assert.ok(prodToml.includes('0 3 * * 1') && prodToml.includes('*/10 * * * *'), 'Продовый wrangler.toml должен содержать crons ["0 3 * * 1", "*/10 * * * *"]');
+    assert.ok(prodToml.includes('0 3 * * 1') && prodToml.includes('*/10 * * * *') && prodToml.includes('"* * * * *"'), 'Продовый wrangler.toml должен содержать crons ["0 3 * * 1", "*/10 * * * *", "* * * * *"] (третий — облачённый поллер уведомлений)');
 
     for (const f of ['worker-entry.mjs', 'run-isolated-tests.mjs', 'cf-isolated-env.mjs', 'README.md']) {
       const fp = path.join(ROOT, 'ci', f);
@@ -1619,6 +1619,55 @@ function registerLiveTests() {
     const dbIdForEnv = process.env.CI_TEST_D1_ID || process.env.MOCK_LOCAL_DB_ID || '00000000-0000-0000-0000-000000000777';
     assert.notEqual(dbIdForEnv, PROD_D1_DATABASE_ID, 'Тестовый database_id НЕ должен совпадать с боевой D1 dc9c7395-...!');
     assert.equal((await fetch(`${apiBase}/__test/ping`)).status, 200, 'Харнесс активен только на тестовом стенде (ALLOW_TEST_HARNESS=1)!');
+  });
+
+  test('Облачённый поллер уведомлений: cron * * * * * читает журнал из легаси-мока, шлёт в Telegram-мок, пишет отметки и heartbeat; старые события пропускаются; weekly/реконсайл на этом cron не трогаются', async () => {
+    // Гарантируем, что таблица мока создана (как и в реальных тестах реестра):
+    assert.equal((await fetch(`${apiBase}/__test/mock-state`)).status, 200);
+
+    const now = Date.now();
+    const keyJournal = 'ml777-students-k4x9q2-admin-events';
+    const keyDone = 'ml777-students-k4x9q2-admin-events-done';
+    const keySettings = 'ml777-students-k4x9q2-admin-notify-settings';
+    const journal = {
+      _json: [
+        // 1) событие старше 24 часов → должно быть помечено skipped без отправки;
+        { id: 'ntf-ci-old-1', type: 'message', ts: now - 25 * 3600 * 1000, text: 'слишком старое событие', user: { name: 'Тест', device: 'ML-CI-0001' } },
+        // 2) свежее важное событие → уходит в Telegram (фейковый токен из тестового toml + DI-мок);
+        { id: 'ntf-ci-fresh-1', type: 'message', ts: now - 60 * 1000, text: 'свежее событие CI', user: { name: 'Тест', device: 'ML-CI-0001' } },
+        // 3) свежая регистрация (digest-тип, текущий час) → ждёт сводку, остаётся в очереди → heartbeat;
+        { id: 'ntf-ci-digest-1', type: 'registration', ts: now - 60 * 1000, text: 'Новая регистрация CI', user: { name: 'Тест', device: 'ML-CI-0002' } },
+      ],
+    };
+    const iso = new Date().toISOString();
+    for (const [k, v] of [[keyJournal, journal], [keySettings, null], [keyDone, null], ['__tg_log__', null]]) {
+      await sqlQuery(
+        'INSERT INTO ci_textdb_mock (key, body, updated_at) VALUES (?, ?, ?) ON CONFLICT(key) DO UPDATE SET body = excluded.body, updated_at = excluded.updated_at',
+        [k, v === null ? '{}' : JSON.stringify(v), iso],
+      );
+    }
+
+    const weeklyBefore = Number((await sqlQuery("SELECT COUNT(*) AS c FROM mlp_snapshots WHERE snapshot_id LIKE 'd1-weekly-%'")).results[0].c);
+    const sc = await fetch(`${apiBase}/__test/scheduled`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ cron: '* * * * *' }),
+    });
+    assert.equal(sc.status, 200, `POST /__test/scheduled {cron:"* * * * *"} → 200, получено ${sc.status}`);
+    const scBody = await sc.json();
+    assert.equal(scBody.ok, true, JSON.stringify(scBody));
+    const weeklyAfter = Number((await sqlQuery("SELECT COUNT(*) AS c FROM mlp_snapshots WHERE snapshot_id LIKE 'd1-weekly-%'")).results[0].c);
+    assert.equal(weeklyAfter, weeklyBefore, 'notify-cron НЕ должен создавать еженедельные снимки D1');
+
+    const rows = (await sqlQuery('SELECT key, body FROM ci_textdb_mock WHERE key IN (?, ?, ?)', [keyDone, '__tg_log__', keySettings])).results;
+    const byKey = Object.fromEntries(rows.map((r) => [r.key, r.body]));
+    assert.ok(byKey[keyDone], 'Поллер записал документ отметок (…-admin-events-done) в мок');
+    const done = JSON.parse(byKey[keyDone]);
+    assert.ok(done['ntf-ci-old-1'] && done['ntf-ci-old-1'].skipped === true, `Событие старше 24ч помечено skipped, получено: ${JSON.stringify(done['ntf-ci-old-1'])}`);
+    assert.ok(done['ntf-ci-fresh-1'] && done['ntf-ci-fresh-1'].tg === true, `Свежее событие доставлено в Telegram, получено: ${JSON.stringify(done['ntf-ci-fresh-1'])}`);
+    assert.ok(!done['ntf-ci-digest-1'], 'Digest-событие текущего часа ещё в очереди (ждёт сводку), отметки пока нет');
+    assert.ok(done.__poller_hb__ && Number(done.__poller_hb__.ts) > now - 60_000, 'Heartbeat __poller_hb__ написан: панель увидит «поллер активен · в очереди»');
+    const tgLog = JSON.parse(byKey['__tg_log__'] || '[]');
+    assert.ok(Array.isArray(tgLog) && tgLog.some((m) => String(m.text || '').includes('свежее событие CI')), `Текст события дошёл до Telegram-мока, лог: ${JSON.stringify(tgLog).slice(0, 300)}`);
+    assert.ok(tgLog.every((m) => !String(m.text || '').includes('слишком старое')), 'Старое событие НЕ отправлялось');
   });
 
 }
@@ -1795,6 +1844,8 @@ MAX_DAILY_XP = "3000"
 CLAIM_RATE_MAX = "2000"
 DEBUG_ERRORS = "1"
 ALLOW_TEST_HARNESS = "1"
+TELEGRAM_BOT_TOKEN = "ci-fake-telegram-token"
+TELEGRAM_CHAT_ID = "424242"
 
 [[d1_databases]]
 binding = "DB"
