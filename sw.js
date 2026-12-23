@@ -1,4 +1,4 @@
-const CACHE = 'medilingua-v89';
+const CACHE = 'medilingua-v90';
 const NOTIFY_SUFFIXES = ['-admin-events', '-admin-events-done', '-admin-notify-settings'];
 
 const CORE = [
@@ -77,6 +77,9 @@ self.addEventListener('fetch', (event) => {
 
   /* Let the browser handle video range requests directly; do not cache partial responses. */
   if (/\/media\/profile-ad(?:-silent)?\.mp4$/.test(url.pathname)) return;
+  /* PDF-книга: мимо SW — браузер сам работает с Range-запросами и HTTP-кэшем
+     (кэш SW отдавал бы полный ответ и ломал потоковую загрузку страниц). */
+  if (/\.pdf$/i.test(url.pathname)) return;
 
   /* HTML и runtime библиотеки не должны оставаться старыми навсегда:
      сеть — приоритет, кэш — только offline fallback. Большие data.js

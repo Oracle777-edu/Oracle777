@@ -995,14 +995,34 @@ async function pageFragment(){
     }
     return (article.innerText || '').replace(/\s+/g,' ').slice(0,4000) || (c ? c.title : '—');
   }
-  if(pageTexts[pdfPage]) return pageTexts[pdfPage].slice(0,4000);
   if(!pdfDoc) return (BOOK?(BOOK[lang]||BOOK.ru).title:'')+' — '+t('chapter')+' '+ch;
+  var s=await pdfPageText(pdfPage);
+  var ch1=pageForChapter(1);
+  var front=(ch1>0 && pdfPage<ch1);
+  if(!front && s.length>=300) return s.slice(0,4000);
+  /* обложка/оглавление/пустая страница → добираем учебный текст:
+     с начала главы 1 (по outline) либо с соседних страниц */
+  var parts=front?[]:(s?[s]:[]), total=front?0:s.length, seeds=[];
+  if(ch1>0){ for(var n=ch1;n<ch1+3 && n<=pdfDoc.numPages;n++) seeds.push(n); }
+  else { seeds=[pdfPage+1,pdfPage+2,pdfPage-1,pdfPage+3]; }
+  for(var i=0;i<seeds.length && total<2500;i++){
+    var n2=seeds[i];
+    if(n2<1||n2>pdfDoc.numPages||n2===pdfPage) continue;
+    var t2=await pdfPageText(n2);
+    if(!t2) continue;
+    parts.push(t2); total+=t2.length;
+  }
+  return parts.join(' ').replace(/\s+/g,' ').slice(0,4000);
+}
+async function pdfPageText(n){
+  if(pageTexts[n]) return pageTexts[n];
+  if(!pdfDoc) return '';
   try{
-    var page=await pdfDoc.getPage(pdfPage);
+    var page=await pdfDoc.getPage(n);
     var tc=await page.getTextContent();
     var s=tc.items.map(function(i){return i.str;}).join(' ').replace(/\s+/g,' ').trim();
-    pageTexts[pdfPage]=s; return s.slice(0,4000);
-  }catch(e){ return t('chapter')+' '+ch; }
+    pageTexts[n]=s; return s;
+  }catch(e){ return ''; }
 }
 async function aiAsk(question){
   if(aiBusy||!question.trim()) return;
