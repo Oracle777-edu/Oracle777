@@ -29,6 +29,7 @@ jobs:
       - name: Собрать сайт без исходников инфраструктуры
         run: |
           set -euo pipefail
+          trap 'echo "::error::build failed: line $LINENO, cmd: $BASH_COMMAND"' ERR
           mkdir -p _site
           tar -cf - \
             --exclude='.git' --exclude='.git*' --exclude='.github' --exclude='.nojekyll' \
