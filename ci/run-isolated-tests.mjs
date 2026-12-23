@@ -1808,7 +1808,19 @@ async function main() {
         P.keys[k] = makeStoredKeyObj(savedState.keys[k].spkiB64, savedState.keys[k].pkcs8B64);
       }
 
-      const ping = await _nativeFetch(`${apiBase}/__test/ping`);
+      // Свежесозданный workers.dev-сабдомен первые секунды отвечает непредсказуемо:
+      // doUp получает 200, а первый же пинг тестов через 154 мс — 404 (узлы маршрутизации
+      // нового имени ещё не сошлись). Повторяем до 90 секунд, как и сам doUp.
+      let ping = { status: 0 };
+      for (let pingTry = 0; pingTry < 45; pingTry++) {
+        try {
+          ping = await _nativeFetch(`${apiBase}/__test/ping`);
+        } catch (e) {
+          ping = { status: 0 };
+        }
+        if (ping.status === 200) break;
+        await new Promise((resolvePing) => setTimeout(resolvePing, 2000));
+      }
       assert.equal(ping.status, 200, `Тестовый воркер ${apiBase} недоступен или на нём не включён ALLOW_TEST_HARNESS="1": HTTP ${ping.status}`);
       process.env.MOCK_LOCAL_DB_ID = dbId;
     } else {
