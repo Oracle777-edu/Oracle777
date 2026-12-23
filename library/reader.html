@@ -69,6 +69,46 @@ html[data-theme="violet"]{
   --mint:#c4b5fd; --primary-soft:#e7dffc; --ok:#7c3aed;
   --font:Georgia,'Times New Roman',serif;
 }
+html[data-theme="blue"]{
+  --bg:#e8f1fd; --panel:#ffffff; --panel2:#dcebfb; --panel3:#f1f7fe; --hover:#d3e5fa;
+  --text:#0c2d5e; --text2:#1e4a86; --muted:#4f74a5;
+  --line:#d3e5f8; --line2:#b3d0f1;
+  --accent:#2563eb; --accent2:#3b82f6; --accent-dark:#1d4ed8;
+  --grad:linear-gradient(135deg,#3b82f6,#1d4ed8);
+  --grad-soft:linear-gradient(120deg,#dcebfb,#e0f2fe);
+  --mint:#93c5fd; --primary-soft:#dcebfb; --ok:#1d4ed8;
+  --font:Georgia,'Times New Roman',serif;
+}
+html[data-theme="green"]{
+  --bg:#e9f7ee; --panel:#ffffff; --panel2:#d9f2e0; --panel3:#f0faf3; --hover:#c9ecd4;
+  --text:#0d3a1f; --text2:#1d5c35; --muted:#4e7d60;
+  --line:#d1eeda; --line2:#b0e0c1;
+  --accent:#16a34a; --accent2:#22c55e; --accent-dark:#15803d;
+  --grad:linear-gradient(135deg,#22c55e,#15803d);
+  --grad-soft:linear-gradient(120deg,#d9f2e0,#dcfce7);
+  --mint:#86efac; --primary-soft:#d9f2e0; --ok:#15803d;
+  --font:Georgia,'Times New Roman',serif;
+}
+html[data-theme="rose"]{
+  --bg:#fdeef2; --panel:#ffffff; --panel2:#fbdfe6; --panel3:#fef3f6; --hover:#f9d2dc;
+  --text:#4c0a1e; --text2:#701533; --muted:#9a5570;
+  --line:#f9d8e1; --line2:#f3bccd;
+  --accent:#e11d48; --accent2:#f43f5e; --accent-dark:#be123c;
+  --grad:linear-gradient(135deg,#f43f5e,#be123c);
+  --grad-soft:linear-gradient(120deg,#fbdfe6,#ffe4e6);
+  --mint:#fda4af; --primary-soft:#fbdfe6; --ok:#be123c;
+  --font:Georgia,'Times New Roman',serif;
+}
+html[data-theme="orange"]{
+  --bg:#fdf1e7; --panel:#ffffff; --panel2:#fbe8d7; --panel3:#fef7f0; --hover:#f8ddc6;
+  --text:#4a2508; --text2:#6e3a10; --muted:#9a6a3d;
+  --line:#f8ddc6; --line2:#f1c9a8;
+  --accent:#ea580c; --accent2:#f97316; --accent-dark:#c2410c;
+  --grad:linear-gradient(135deg,#fb923c,#ea580c);
+  --grad-soft:linear-gradient(120deg,#fbe8d7,#ffedd5);
+  --mint:#fdba74; --primary-soft:#fbe8d7; --ok:#c2410c;
+  --font:Georgia,'Times New Roman',serif;
+}
 *{box-sizing:border-box}
 html,body{margin:0;padding:0}
 html{scroll-padding-top:130px}
@@ -342,6 +382,10 @@ body.locked .ai-fab{display:none!important}
       <button data-th="aqua" data-req="1"><i class="dot" style="background:linear-gradient(135deg,#14b8a6,#25becf)"></i><span data-r="thAqua">Aqua</span><b>💎</b></button>
       <button data-th="purple" data-req="1"><i class="dot" style="background:linear-gradient(135deg,#d946ef,#c026d3)"></i><span data-r="thPurple">Пурпурный</span><b>💎</b></button>
       <button data-th="violet" data-req="1"><i class="dot" style="background:linear-gradient(135deg,#8b5cf6,#6d28d9)"></i><span data-r="thViolet">Фиолетовый</span><b>💎</b></button>
+      <button data-th="blue" data-req="1"><i class="dot" style="background:linear-gradient(135deg,#3b82f6,#1d4ed8)"></i><span data-r="thBlue">Синий</span><b>💎</b></button>
+      <button data-th="green" data-req="1"><i class="dot" style="background:linear-gradient(135deg,#22c55e,#15803d)"></i><span data-r="thGreen">Зелёный</span><b>💎</b></button>
+      <button data-th="rose" data-req="1"><i class="dot" style="background:linear-gradient(135deg,#f43f5e,#be123c)"></i><span data-r="thRose">Розовый</span><b>💎</b></button>
+      <button data-th="orange" data-req="1"><i class="dot" style="background:linear-gradient(135deg,#fb923c,#ea580c)"></i><span data-r="thOrange">Оранжевый</span><b>💎</b></button>
     </div>
     <button class="ib opt" id="widthBtn" title="Ширина строки">↔</button>
     <button class="ib" id="searchBtn" title="Поиск (Ctrl+F)">🔍</button>
@@ -502,7 +546,7 @@ var T = {
       aiErr:'Не удалось получить ответ. Попробуйте позже.',
       aiLimit:'Лимит запросов исчерпан. Подождите минуту и попробуйте снова.',
       clearAsk:'Очистить заметку?',clearDrawAsk:'Стереть рисунок?',exportName:'заметка',
-      thLight:'Светлая',thDark:'Тёмная',thSepia:'Сепия',thAqua:'Aqua',thPurple:'Пурпурный',thViolet:'Фиолетовый',
+      thLight:'Светлая',thDark:'Тёмная',thSepia:'Сепия',thAqua:'Aqua',thPurple:'Пурпурный',thViolet:'Фиолетовый',thBlue:'Синий',thGreen:'Зелёный',thRose:'Розовый',thOrange:'Оранжевый',
       toastPremium:'Темы, главы 2–28 и тесты — только с Premium',
       payLead:'Главы 2–28, PDF-книги и нестандартные темы оформления доступны по подписке Premium.',
       payFree:'Первая глава бесплатна для всех: чтение, опросник и тест.',
@@ -520,7 +564,7 @@ var T = {
       aiErr:'Could not get an answer. Please try again later.',
       aiLimit:'Rate limit reached. Wait a minute and try again.',
       clearAsk:'Clear the note?',clearDrawAsk:'Erase the drawing?',exportName:'note',
-      thLight:'Light',thDark:'Dark',thSepia:'Sepia',thAqua:'Aqua',thPurple:'Purple',thViolet:'Violet',
+      thLight:'Light',thDark:'Dark',thSepia:'Sepia',thAqua:'Aqua',thPurple:'Purple',thViolet:'Violet',thBlue:'Blue',thGreen:'Green',thRose:'Rose',thOrange:'Orange',
       toastPremium:'Themes, chapters 2–28 and tests are Premium',
       payLead:'Chapters 2–28, PDF books and extra themes are available with a Premium subscription.',
       payFree:'Chapter one is free for everyone: reading, poll and test.',
@@ -577,7 +621,7 @@ function applyPrefs(){
   document.documentElement.dataset.fam = prefs.fam;
   document.documentElement.style.setProperty('--fs', prefs.fs+'px');
   document.documentElement.style.setProperty('--measure', WIDTHS[prefs.width]||WIDTHS.m);
-  var tIcons={light:'☀️',dark:'🌙',sepia:'🍵',aqua:'💧',purple:'🌸',violet:'💜'};
+  var tIcons={light:'☀️',dark:'🌙',sepia:'🍵',aqua:'💧',purple:'🌸',violet:'💜',blue:'🔵',green:'🌿',rose:'🌷',orange:'🍑'};
   document.getElementById('themeBtn').textContent = tIcons[prefs.theme]||'☀️';
   document.getElementById('famBtn').classList.toggle('on', prefs.fam==='sans');
   document.getElementById('widthBtn').classList.toggle('on', prefs.width==='w');
