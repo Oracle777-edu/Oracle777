@@ -1,4 +1,4 @@
-const CACHE = 'medilingua-v82';
+const CACHE = 'medilingua-v83';
 const NOTIFY_SUFFIXES = ['-admin-events', '-admin-events-done', '-admin-notify-settings'];
 
 const CORE = [
@@ -15,7 +15,7 @@ const CORE = [
   './assets/patient3d-anime-chibi-cat-pwChtMJO.png', './assets/patient3d-anime-chibi-girl-Dt6JcXHq.png',
   './modules/patient/index.html', './modules/patient/vendor/patient-model.js',
   './modules/patient/vendor/patient-model-lite.js', './modules/patient/vendor/patient-viewer.js',
-  './library/reader.html', './library/reader.js?v=55', './library/reader.css?v=55', './library/aqua-library.css?v=52', './library/aqua-mode.js?v=52', './library/catalog.html', './library/chapters.js', './library/app.js', './library/style.css',
+  './library/reader.html', './library/pdfjs/pdf.min.js', './library/pdfjs/pdf.worker.min.js', './library/pdfjs/LiberationSans-Regular.ttf', './library/pdfjs/LiberationSans-Bold.ttf', './library/pdfjs/LiberationSans-Italic.ttf', './library/pdfjs/LiberationSans-BoldItalic.ttf', './library/reader.js?v=55', './library/reader.css?v=55', './library/aqua-library.css?v=52', './library/aqua-mode.js?v=52', './library/catalog.html', './library/chapters.js', './library/app.js', './library/style.css',
   './library/index.html',
   './library/chapter-2/app.js', './library/chapter-2/style.css',
   './library/chapter-3/app.js', './library/chapter-3/style.css',
