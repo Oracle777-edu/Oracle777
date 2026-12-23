@@ -22,7 +22,7 @@
     }
   } catch (e) {}
 })();
-/* MediLingua Library chapter runtime: navigator · tabs · notes · poll · quiz */
+/* MediLingua Library chapter runtime: navigator · tabs · poll · quiz */
 let lang = localStorage.getItem('medilibrary-language') || 'ru';
 const $ = id => document.getElementById(id);
 const chapterKey = location.pathname.match(/chapter-(\d+)/)?.[1] || '1';
@@ -91,8 +91,7 @@ function updateDemoBadge() {
 }
 
 const ui = {
-  ru: { chapters:'Главы', notes:'Конспект', poll:'Опросник', quiz:'Тест',
-    notesSub:'Конспект по всем разделам главы — читайте онлайн, ничего не нужно скачивать.',
+  ru: { chapters:'Главы', read:'Читать', poll:'Опросник', quiz:'Тест',
     pollSub:'Ответьте на вопрос — сразу увидите верно/неверно и объяснение.',
     quizSub:'Перемешанные вопросы с результатом в конце.',
     size:'Вопросов в тесте', all:'Все вопросы', help:'Вопросы перемешиваются. Язык можно переключать в любой момент.',
@@ -106,10 +105,9 @@ const ui = {
     expl:'Объяснение', historyLabel:'Последний результат', noHistory:'Пока нет результатов',
     map:'Схема главы', facts:'Ключевые факты', jump:'Раздел',
     payTitle:'Раздел доступен в Premium', paySub:'Конспект, опросник и тест этой главы открываются по подписке Premium.',
-    payCta:'Оформить Premium', payDemo:'Демо-глава: конспект бесплатный, в опроснике — 10 вопросов.',
+    payCta:'Оформить Premium', payDemo:'Демо-глава: опросник бесплатный — 10 вопросов.',
     payPollFree:'Бесплатный доступ: {n} вопросов из {all}. Остальные — в Premium.' },
-  en: { chapters:'Chapters', notes:'Notes', poll:'Quick poll', quiz:'Test',
-    notesSub:'Notes covering every section of the chapter — read online, nothing to download.',
+  en: { chapters:'Chapters', read:'Read', poll:'Quick poll', quiz:'Test',
     pollSub:'Answer a question and instantly see correct/incorrect with an explanation.',
     quizSub:'Shuffled questions with a score at the end.',
     size:'Questions per test', all:'All questions', help:'Questions are shuffled. You can switch language any time.',
@@ -123,7 +121,7 @@ const ui = {
     expl:'Explanation', historyLabel:'Last result', noHistory:'No results yet',
     map:'Chapter map', facts:'Key facts', jump:'Section',
     payTitle:'Premium section', paySub:'Notes, quick poll and test for this chapter open with a Premium subscription.',
-    payCta:'Get Premium', payDemo:'Demo chapter: notes are free, the poll has 10 free questions.',
+    payCta:'Get Premium', payDemo:'Demo chapter: the poll is free — 10 questions.',
     payPollFree:'Free access: {n} of {all} questions. The rest is in Premium.' }
 };
 
@@ -372,8 +370,8 @@ function renderHistory() {
 
 /* ---------------- tabs ---------------- */
 function switchTab(name) {
+  if (name !== 'poll' && name !== 'quiz') return;
   document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
-  $('panel-notes').hidden = name !== 'notes';
   $('panel-poll').hidden = name !== 'poll';
   $('panel-quiz').hidden = name !== 'quiz';
   try { history.replaceState(null, '', '#' + name); } catch { }
@@ -399,11 +397,10 @@ function render() {
   document.querySelectorAll('[data-lang]').forEach(x => x.classList.toggle('active', x.dataset.lang === lang));
   uiLabels();
   buildNavigator();
-  renderNotes();
   pollRender();
   quizRender();
   renderHistory();
-  const active = document.querySelector('.tab.active')?.dataset.tab || 'notes';
+  const active = document.querySelector('.tab.active')?.dataset.tab || 'poll';
   switchTab(active);
 }
 
@@ -415,7 +412,8 @@ document.querySelectorAll('[data-lang]').forEach(x => x.addEventListener('click'
 }));
 $('navToggle').addEventListener('click', () => toggleNav());
 document.addEventListener('keydown', e => { if (e.key === 'Escape') toggleNav(false); });
-document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+document.querySelectorAll('.tab[data-tab]').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+$('readBtn')?.addEventListener('click', () => window.open(BASE + 'reader.html?ch=' + chapterKey + '&lang=' + lang, '_blank', 'noopener'));
 $('pollPrev')?.addEventListener('click', () => { if (pollPage > 0) { pollPage--; pollRender(); } });
 $('pollNext')?.addEventListener('click', () => { if ((pollPage + 1) * POLL_SIZE < pollView) { pollPage++; pollRender(); } });
 $('pollRestart')?.addEventListener('click', () => { pollInit(); pollRender(); });

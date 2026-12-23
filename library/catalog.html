@@ -110,8 +110,8 @@ footer{text-align:center;padding:26px 20px 34px;color:var(--muted);font-size:12p
   <div class="intro">
     <div>
       <div class="tag">Учебная библиотека · USMLE Step 1</div>
-      <h1>Патология: конспекты и практика</h1>
-      <p>Изучайте темы по книге на русском и английском: конспект, опросник с мгновенной проверкой и тест с результатом.</p>
+      <h1>Патология: читалка и практика</h1>
+      <p>Читайте книгу в отдельном окне на русском и английском, ведите свой конспект с заметками и рисунками, проходите опросник с мгновенной проверкой и тест с результатом.</p>
     </div>
     <div class="mark" aria-hidden="true">📖</div>
   </div>
@@ -127,7 +127,8 @@ footer{text-align:center;padding:26px 20px 34px;color:var(--muted);font-size:12p
     var m = (location.hash || '').match(/ch=(\d+)(?:&tab=([a-z]+))?/);
     if (m) {
       var n = Number(m[1]), tab = m[2] || '';
-      location.replace((n === 1 ? './' : './chapter-' + n + '/') + (tab ? '#' + tab : ''));
+      if (tab) location.replace((n === 1 ? './' : './chapter-' + n + '/') + '#' + tab);
+      else location.replace('./reader.html?ch=' + n);
       return true;
     }
     return false;
@@ -156,7 +157,7 @@ footer{text-align:center;padding:26px 20px 34px;color:var(--muted);font-size:12p
     var booksHtml = bookNames.map(function (book) {
       var cards = books[book].map(function (r) {
         var ru = r[0], en = r[1], q = r[2], n = r[3];
-        return '<a class="c-row" href="' + (n === 1 ? './' : 'chapter-' + n + '/') + '">' +
+        return '<a class="c-row" href="./reader.html?ch=' + n + '" target="_blank" rel="noopener">' +
           '<span class="c-num">' + String(n).padStart(2, '0') + '</span>' +
           '<span class="c-t"><strong>' + ru + '</strong><small>' + en + '</small></span>' +
           '<span class="c-meta"><b>' + q + '</b><small>вопросов</small></span>' +

@@ -33,10 +33,6 @@
       <ol class="nav-list" id="chapterList"></ol>
       <a class="nav-src" href="../sources.html">Источники и проверка / Sources</a>
     </div>
-    <div>
-      <p class="nav-label">Разделы конспекта / Notes</p>
-      <ol class="nav-list" id="sectionList"></ol>
-    </div>
   </div>
 </nav>
 <main>
@@ -48,17 +44,13 @@
   </section>
 
   <div class="tabs" role="tablist">
-    <button class="tab active" data-tab="notes" role="tab">📖 <span data-ui="notes">Конспект</span></button>
-    <button class="tab" data-tab="poll" role="tab">⚡ <span data-ui="poll">Опросник</span></button>
+    <button class="tab" id="readBtn" role="tab">📖 <span data-ui="read">Читать</span></button>
+    <button class="tab active" data-tab="poll" role="tab">⚡ <span data-ui="poll">Опросник</span></button>
     <button class="tab" data-tab="quiz" role="tab">✓ <span data-ui="quiz">Тест</span></button>
   </div>
 
-  <section class="panel" id="panel-notes" role="tabpanel">
-    <div id="sections"></div>
-    <p class="disclaimer" id="source"></p>
-  </section>
 
-  <section class="panel" id="panel-poll" role="tabpanel" hidden>
+  <section class="panel" id="panel-poll" role="tabpanel">
     <div class="card">
       <h2 id="pollTitle">Опросник</h2>
       <p class="sub" id="pollSub"></p>
@@ -98,7 +90,6 @@
 <footer>MediLingua · Learning library · Chapter 2</footer>
 <script src="../chapters.js"></script>
 <script src="data.js?v=57"></script>
-<script src="app.js?v=59"></script>
-<script src="../reader.js?v=55"></script>
+<script src="app.js?v=60"></script>
 </body>
 </html>

@@ -1,0 +1,705 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MediLingua · Читалка</title>
+<style>
+:root{
+  --bg:#f4f7fb; --panel:#ffffff; --panel2:#eef3fa; --text:#0f1b2d; --muted:#5b6b84;
+  --line:#dde6f2; --accent:#2563eb; --accent2:#0ea5e9; --ok:#16a34a; --star:#f59e0b;
+  --shadow:0 10px 30px rgba(15,27,45,.10); --radius:16px;
+  --fs:18px; --lh:1.75; --measure:46rem; --font:Georgia,'Times New Roman',serif;
+  --head-h:58px; --sub-h:50px;
+}
+html[data-theme="dark"]{
+  --bg:#0c1422; --panel:#121d31; --panel2:#18253d; --text:#e7edf7; --muted:#93a4c0;
+  --line:#24344f; --accent:#60a5fa; --accent2:#38bdf8; --shadow:0 10px 30px rgba(0,0,0,.45);
+  --font:'Segoe UI',system-ui,sans-serif;
+}
+html[data-theme="sepia"]{
+  --bg:#f3e9d4; --panel:#faf3e3; --panel2:#efe3c8; --text:#3b2f1c; --muted:#7a6a4f;
+  --line:#e0d0ad; --accent:#a16207; --accent2:#c2740a; --shadow:0 10px 30px rgba(80,60,20,.14);
+  --font:Georgia,'Times New Roman',serif;
+}
+html[data-fam="sans"]{--font:'Segoe UI',system-ui,-apple-system,sans-serif}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:var(--font);min-height:100vh}
+button,input,textarea,select{font-family:inherit;color:inherit}
+/* ---------- header ---------- */
+.hd{position:fixed;inset:0 0 auto 0;height:var(--head-h);z-index:40;display:flex;align-items:center;gap:10px;
+  padding:0 14px;background:color-mix(in srgb,var(--panel) 86%,transparent);backdrop-filter:blur(14px);
+  border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:8px;font-weight:800;letter-spacing:.4px;font-size:13px;color:var(--accent);white-space:nowrap}
+.brand .bok{width:26px;height:26px;border-radius:8px;background:linear-gradient(135deg,var(--accent),var(--accent2));
+  display:grid;place-items:center;color:#fff;font-size:14px}
+.hd .ttl{font-weight:700;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:30vw;color:var(--text)}
+.sp{flex:1}
+.tools{display:flex;gap:6px;align-items:center;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+.tools::-webkit-scrollbar{display:none}
+.ib{height:34px;min-width:34px;padding:0 9px;border:1px solid var(--line);background:var(--panel);border-radius:10px;
+  cursor:pointer;font-size:14px;display:inline-flex;align-items:center;gap:6px;transition:.15s;white-space:nowrap}
+.ib:hover{border-color:var(--accent);color:var(--accent);transform:translateY(-1px)}
+.ib.on{background:linear-gradient(135deg,var(--accent),var(--accent2));border-color:transparent;color:#fff}
+.ib.x{border:none;background:transparent;font-size:18px}
+/* ---------- progress ---------- */
+.prg{position:fixed;top:var(--head-h);left:0;right:0;height:3px;z-index:41;background:transparent}
+.prg i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .1s}
+/* ---------- subbar ---------- */
+.sub{position:fixed;top:calc(var(--head-h) + 3px);left:0;right:0;height:var(--sub-h);z-index:39;
+  display:flex;align-items:center;gap:8px;padding:0 14px;background:var(--panel);border-bottom:1px solid var(--line)}
+.tabs{display:flex;gap:6px}
+.tbtn{border:1px solid var(--line);background:var(--panel2);height:34px;padding:0 14px;border-radius:999px;cursor:pointer;font-size:13.5px;font-weight:600}
+.tbtn.on{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;border-color:transparent;box-shadow:0 4px 14px color-mix(in srgb,var(--accent) 35%,transparent)}
+.chap{display:flex;align-items:center;gap:6px;margin-left:auto;font-size:13px}
+.chap select{height:34px;border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:0 8px;max-width:46vw;font-size:13px}
+/* ---------- search ---------- */
+.srch{position:fixed;top:calc(var(--head-h) + 3px + var(--sub-h));left:0;right:0;z-index:38;display:none;
+  padding:8px 14px;background:var(--panel);border-bottom:1px solid var(--line);gap:8px;align-items:center}
+.srch.on{display:flex}
+.srch input{flex:1;height:36px;border:1px solid var(--line);border-radius:10px;padding:0 12px;background:var(--bg);font-size:14px;outline:none}
+.srch input:focus{border-color:var(--accent)}
+.srch .cnt{font-size:12.5px;color:var(--muted);min-width:64px;text-align:center}
+/* ---------- layout ---------- */
+.wrap{display:grid;grid-template-columns:280px 1fr;gap:0;padding-top:calc(var(--head-h) + 3px + var(--sub-h));min-height:100vh}
+.wrap.no-side{grid-template-columns:1fr}
+.side{position:sticky;top:calc(var(--head-h) + 3px + var(--sub-h));height:calc(100vh - var(--head-h) - var(--sub-h) - 3px);
+  overflow:auto;background:var(--panel);border-right:1px solid var(--line);padding:16px 12px 30px}
+.side h4{margin:14px 6px 8px;font-size:11.5px;letter-spacing:1.4px;text-transform:uppercase;color:var(--muted);font-weight:800}
+.toc{list-style:none;margin:0;padding:0}
+.toc li{display:flex;align-items:center;gap:4px;border-radius:10px;transition:.12s}
+.toc li:hover{background:var(--panel2)}
+.toc li.cur{background:color-mix(in srgb,var(--accent) 14%,transparent)}
+.toc a{flex:1;padding:8px 8px;font-size:13.5px;text-decoration:none;color:var(--text);line-height:1.35;cursor:pointer}
+.toc a .n{display:inline-block;width:20px;color:var(--accent);font-weight:700;font-size:11.5px}
+.toc .bm{border:none;background:transparent;cursor:pointer;font-size:14px;padding:4px 6px;opacity:.45}
+.toc .bm.on{opacity:1;color:var(--star)}
+.side .empty{font-size:12.5px;color:var(--muted);padding:4px 8px}
+.main{padding:30px clamp(16px,5vw,60px) 90px;min-width:0}
+/* ---------- article ---------- */
+#article{max-width:var(--measure);margin:0 auto;background:var(--panel);border:1px solid var(--line);
+  border-radius:var(--radius);box-shadow:var(--shadow);padding:clamp(20px,4vw,46px)}
+#article .eyebrow{font-family:'Segoe UI',sans-serif;font-size:11.5px;letter-spacing:2px;color:var(--accent);font-weight:800;text-transform:uppercase}
+#article h1{font-size:clamp(24px,3.4vw,34px);line-height:1.2;margin:10px 0 6px}
+#article .subt{color:var(--muted);font-size:15px;margin:0 0 6px;font-family:'Segoe UI',sans-serif}
+#article .meta{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0 4px;font-family:'Segoe UI',sans-serif}
+#article .chip{font-size:12px;background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:4px 11px;color:var(--muted)}
+#article h2{font-size:21px;margin:34px 0 6px;padding-top:18px;border-top:1px dashed var(--line);scroll-margin-top:130px}
+#article h2 .sn{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:9px;margin-right:10px;
+  font-size:13px;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;font-family:'Segoe UI',sans-serif;vertical-align:middle}
+#article p{font-size:var(--fs);line-height:var(--lh);margin:10px 0}
+#article details{margin:16px 0;border:1px solid var(--line);border-radius:12px;background:var(--panel2);overflow:hidden}
+#article details summary{cursor:pointer;padding:13px 16px;font-weight:700;font-size:15.5px;list-style:none;display:flex;gap:10px;align-items:center}
+#article details summary::before{content:'▸';color:var(--accent);transition:.2s}
+#article details[open] summary::before{transform:rotate(90deg)}
+#article details .dbody{padding:0 16px 14px}
+#article details .dbody p{font-size:calc(var(--fs) - 1px);margin:8px 0}
+#article .prompts li{font-size:calc(var(--fs) - 1px);line-height:1.65;margin:8px 0}
+#article .src{font-family:'Segoe UI',sans-serif;font-size:12.5px;color:var(--muted);border-top:1px solid var(--line);
+  margin-top:34px;padding-top:14px;line-height:1.55}
+mark.sr{background:#ffe08a;color:#111;border-radius:3px;padding:0 1px}
+mark.sr.on{background:var(--accent);color:#fff;outline:2px solid color-mix(in srgb,var(--accent) 45%,transparent)}
+/* ---------- pdf view ---------- */
+#view-pdf{display:none;flex-direction:column;gap:10px;max-width:1100px;margin:0 auto}
+#view-pdf .pdfbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-family:'Segoe UI',sans-serif}
+#view-pdf iframe{flex:1;width:100%;height:calc(100vh - var(--head-h) - var(--sub-h) - 130px);border:1px solid var(--line);
+  border-radius:var(--radius);background:var(--panel2);box-shadow:var(--shadow)}
+.pdfmsg{padding:30px;text-align:center;color:var(--muted);background:var(--panel);border:1px solid var(--line);border-radius:var(--radius)}
+/* ---------- boost (notes + draw) ---------- */
+#view-boost{display:none;gap:16px;grid-template-columns:1fr 1fr;max-width:1200px;margin:0 auto}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);
+  display:flex;flex-direction:column;min-height:480px;overflow:hidden}
+.card .ch{display:flex;align-items:center;gap:8px;padding:13px 16px;border-bottom:1px solid var(--line);
+  font-family:'Segoe UI',sans-serif;font-weight:800;font-size:13.5px;letter-spacing:.4px}
+.card .ch .hint{margin-left:auto;font-weight:500;font-size:11.5px;color:var(--muted)}
+.card .cb{padding:14px;flex:1;display:flex;flex-direction:column;gap:10px;min-height:0}
+#noteBox{flex:1;min-height:330px;resize:vertical;border:1px solid var(--line);border-radius:12px;background:var(--bg);
+  padding:14px;font-size:15.5px;line-height:1.7;outline:none}
+#noteBox:focus{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 18%,transparent)}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-family:'Segoe UI',sans-serif;font-size:12.5px;color:var(--muted)}
+.saved{color:var(--ok);font-weight:700;opacity:0;transition:.3s}
+.saved.on{opacity:1}
+/* canvas */
+.dwrap{position:relative;flex:1;min-height:330px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff}
+html[data-theme="dark"] .dwrap{background:#f8fafc}
+#draw{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
+.tools2{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.sw{width:26px;height:26px;border-radius:50%;border:2px solid var(--line);cursor:pointer;padding:0}
+.sw.on{border-color:var(--text);transform:scale(1.15);box-shadow:0 0 0 2px var(--accent)}
+.tlb{height:30px;padding:0 10px;border-radius:9px;border:1px solid var(--line);background:var(--panel2);cursor:pointer;font-size:12.5px;font-weight:600}
+.tlb.on{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;border-color:transparent}
+/* ---------- views ---------- */
+body.v-pdf .side,body.v-boost .side{display:none}
+body.v-pdf .wrap{grid-template-columns:1fr}
+body.v-boost .wrap{grid-template-columns:1fr}
+body.v-pdf #view-text{display:none}
+body.v-boost #view-text{display:none}
+body.v-pdf #view-pdf{display:flex}
+body.v-boost #view-boost{display:grid}
+body.v-pdf .main{padding-top:20px}
+/* ---------- misc ---------- */
+.sideToggle{display:none}
+@media (max-width:980px){
+  .wrap{grid-template-columns:1fr}
+  .side{position:fixed;left:0;top:calc(var(--head-h) + 3px + var(--sub-h));width:280px;z-index:35;transform:translateX(-102%);transition:.22s;box-shadow:var(--shadow)}
+  body.side-open .side{transform:none}
+  .sideToggle{display:inline-flex}
+  #view-boost{grid-template-columns:1fr}
+  .hd .ttl{display:none}
+}
+@media print{
+  .hd,.sub,.prg,.side,.srch,.no-print{display:none!important}
+  .wrap{padding-top:0;grid-template-columns:1fr}
+  #article{border:none;box-shadow:none;max-width:none;padding:0}
+  body{background:#fff}
+  #view-pdf,#view-boost{display:none!important}
+  #view-text{display:block!important}
+}
+</style>
+</head>
+<body>
+<header class="hd no-print">
+  <div class="brand"><span class="bok">📖</span> MEDILINGUA · READER</div>
+  <div class="ttl" id="hdTitle">…</div>
+  <div class="sp"></div>
+  <div class="tools">
+    <button class="ib" id="sideBtn" title="Оглавление">☰</button>
+    <button class="ib" id="fontDown" title="Мельче">A−</button>
+    <button class="ib" id="fontUp" title="Крупнее">A+</button>
+    <button class="ib" id="famBtn" title="Шрифт: serif / sans">Ag</button>
+    <button class="ib" id="themeBtn" title="Тема">🌙</button>
+    <button class="ib" id="widthBtn" title="Ширина строки">↔</button>
+    <button class="ib" id="searchBtn" title="Поиск (Ctrl+F)">🔍</button>
+    <button class="ib" id="fsBtn" title="На весь экран">⛶</button>
+    <button class="ib" id="printBtn" title="Печать / PDF">🖨</button>
+    <button class="ib x" id="closeBtn" title="Закрыть окно">✕</button>
+  </div>
+</header>
+<div class="prg"><i id="prgBar"></i></div>
+
+<div class="sub no-print">
+  <div class="tabs">
+    <button class="tbtn on" data-view="text">📄 <span data-r="tabText">Текст</span></button>
+    <button class="tbtn" data-view="pdf">📕 <span data-r="tabPdf">PDF-книга</span></button>
+    <button class="tbtn" data-view="boost">✨ <span data-r="tabBoost">Конспект-буст</span></button>
+  </div>
+  <div class="chap">
+    <button class="ib" id="prevCh" title="Предыдущая глава (Alt+←)">←</button>
+    <select id="chSel" aria-label="Глава"></select>
+    <button class="ib" id="nextCh" title="Следующая глава (Alt+→)">→</button>
+    <button class="ib" id="practiceBtn" title="Опросник и тест">⚡ <span data-r="practice">Практика</span></button>
+  </div>
+</div>
+
+<div class="srch no-print" id="srchBar">
+  <input id="srchInput" type="search" placeholder="Поиск по главе…" data-r-ph="searchPh">
+  <span class="cnt" id="srchCnt">0/0</span>
+  <button class="ib" id="srchPrev">↑</button>
+  <button class="ib" id="srchNext">↓</button>
+  <button class="ib x" id="srchClose">✕</button>
+</div>
+
+<div class="wrap" id="wrap">
+  <aside class="side no-print" id="side">
+    <h4 data-r="toc">Оглавление</h4>
+    <ul class="toc" id="toc"></ul>
+    <h4 data-r="bookmarks">Закладки</h4>
+    <div id="bmList" class="empty" data-r="noBm">Пока нет — нажмите ★ рядом с разделом</div>
+  </aside>
+  <main class="main">
+    <div id="view-text">
+      <article id="article"></article>
+    </div>
+    <div id="view-pdf">
+      <div class="pdfbar no-print">
+        <button class="tlb on" id="pdfRu">RU</button>
+        <button class="tlb" id="pdfEn">EN</button>
+        <a class="tlb" id="pdfDl" download style="text-decoration:none;display:inline-flex;align-items:center">⬇ <span data-r="download">Скачать</span></a>
+        <button class="tlb" id="pdfNew" data-r="newWin">Открыть в новой вкладке</button>
+        <span class="row" id="pdfInfo"></span>
+      </div>
+      <iframe id="pdfFrame" title="PDF"></iframe>
+      <div class="pdfmsg" id="pdfMsg" hidden></div>
+    </div>
+    <div id="view-boost">
+      <section class="card">
+        <div class="ch">📝 <span data-r="notesTitle">Мои заметки</span>
+          <span class="hint"><span id="noteCount">0</span> зн.</span></div>
+        <div class="cb">
+          <textarea id="noteBox" data-r-ph="notesPh" placeholder="Пишите здесь свой конспект: главные мысли, термины, вопросы…"></textarea>
+          <div class="row">
+            <span class="saved" id="noteSaved">✓ <span data-r="saved">Сохранено</span></span>
+            <span class="sp"></span>
+            <button class="tlb" id="noteExport">⬇ .txt</button>
+            <button class="tlb" id="noteClear">🗑 <span data-r="clear">Очистить</span></button>
+          </div>
+        </div>
+      </section>
+      <section class="card">
+        <div class="ch">🎨 <span data-r="drawTitle">Рисунок</span>
+          <span class="hint" data-r="drawHint">рисуйте пальцем или мышью</span></div>
+        <div class="cb">
+          <div class="tools2 no-print">
+            <button class="tlb on" id="toolPen" data-r="pen">✏️ Ручка</button>
+            <button class="tlb" id="toolMark" data-r="marker">🖍 Маркер</button>
+            <button class="tlb" id="toolEraser" data-r="eraser">🧽 Ластик</button>
+            <span style="width:8px"></span>
+            <button class="sw on" data-c="#111827" style="background:#111827"></button>
+            <button class="sw" data-c="#2563eb" style="background:#2563eb"></button>
+            <button class="sw" data-c="#dc2626" style="background:#dc2626"></button>
+            <button class="sw" data-c="#16a34a" style="background:#16a34a"></button>
+            <button class="sw" data-c="#eab308" style="background:#eab308"></button>
+            <span style="width:8px"></span>
+            <button class="tlb" id="sizeS">S</button><button class="tlb on" id="sizeM">M</button><button class="tlb" id="sizeL">L</button>
+          </div>
+          <div class="dwrap"><canvas id="draw"></canvas></div>
+          <div class="row no-print">
+            <span class="saved" id="drawSaved">✓ <span data-r="saved">Сохранено</span></span>
+            <span class="sp"></span>
+            <button class="tlb" id="drawUndo">↩ <span data-r="undo">Отменить</span></button>
+            <button class="tlb" id="drawClear">🗑 <span data-r="clear">Очистить</span></button>
+            <button class="tlb" id="drawPng">⬇ PNG</button>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+
+<script>
+'use strict';
+/* ================= i18n ================= */
+var T = {
+  ru:{tabText:'Текст',tabPdf:'PDF-книга',tabBoost:'Конспект-буст',practice:'Практика',toc:'Оглавление',
+      bookmarks:'Закладки',noBm:'Пока нет — нажмите ★ рядом с разделом',searchPh:'Поиск по главе…',
+      notesTitle:'Мои заметки',notesPh:'Пишите здесь свой конспект: главные мысли, термины, вопросы…',
+      saved:'Сохранено',clear:'Очистить',drawTitle:'Рисунок',drawHint:'рисуйте пальцем или мышью',
+      pen:'✏️ Ручка',marker:'🖍 Маркер',eraser:'🧽 Ластик',undo:'Отменить',download:'Скачать',
+      newWin:'Открыть в новой вкладке',noPdf:'PDF для этой главы не найден.',loadingPdf:'Загрузка PDF…',
+      min:'мин',chapter:'Глава',selfCheck:'Вопросы для самопроверки',source:'Источник',
+      clearAsk:'Очистить заметку?',clearDrawAsk:'Стереть рисунок?',exportName:'заметка'},
+  en:{tabText:'Text',tabPdf:'PDF book',tabBoost:'Notes boost',practice:'Practice',toc:'Contents',
+      bookmarks:'Bookmarks',noBm:'No bookmarks yet — tap ★ next to a section',searchPh:'Search in chapter…',
+      notesTitle:'My notes',notesPh:'Write your own summary here: key ideas, terms, questions…',
+      saved:'Saved',clear:'Clear',drawTitle:'Drawing',drawHint:'draw with finger or mouse',
+      pen:'✏️ Pen',marker:'🖍 Marker',eraser:'🧽 Eraser',undo:'Undo',download:'Download',
+      newWin:'Open in new tab',noPdf:'PDF not found for this chapter.',loadingPdf:'Loading PDF…',
+      min:'min',chapter:'Chapter',selfCheck:'Self-review questions',source:'Source',
+      clearAsk:'Clear the note?',clearDrawAsk:'Erase the drawing?',exportName:'note'}
+};
+var params = new URLSearchParams(location.search);
+var lang = params.get('lang') || localStorage.getItem('medilibrary-language') ||
+           (((navigator.language||'').slice(0,2)==='en') ? 'en' : 'ru');
+if (lang !== 'en') lang = 'ru';
+function t(k){ return (T[lang] && T[lang][k]) || T.ru[k] || k; }
+document.documentElement.lang = lang;
+
+/* ================= prefs ================= */
+var prefs = {theme:'light',fs:18,fam:'serif',width:'m'};
+try { Object.assign(prefs, JSON.parse(localStorage.getItem('mlr-prefs')||'{}')); } catch(e){}
+function savePrefs(){ try{ localStorage.setItem('mlr-prefs', JSON.stringify(prefs)); }catch(e){} }
+var THEMES=['light','sepia','dark'], WIDTHS={n:'38rem',m:'46rem',w:'60rem'};
+function applyPrefs(){
+  document.documentElement.dataset.theme = prefs.theme;
+  document.documentElement.dataset.fam = prefs.fam;
+  document.documentElement.style.setProperty('--fs', prefs.fs+'px');
+  document.documentElement.style.setProperty('--measure', WIDTHS[prefs.width]||WIDTHS.m);
+  var tb=document.getElementById('themeBtn');
+  tb.textContent = prefs.theme==='light'?'🌙':prefs.theme==='sepia'?'🍵':'☀️';
+  document.getElementById('famBtn').classList.toggle('on', prefs.fam==='sans');
+  document.getElementById('widthBtn').classList.toggle('on', prefs.width==='w');
+  savePrefs();
+}
+
+/* ================= data ================= */
+var ch = Math.max(1, Math.min(parseInt(params.get('ch')||'1',10)||1, 200));
+var BOOK=null, chapters=[];
+function loadScript(src){
+  return new Promise(function(res,rej){
+    var s=document.createElement('script'); s.src=src; s.onload=res; s.onerror=rej;
+    document.head.appendChild(s);
+  });
+}
+function chapterDir(n){ return n===1 ? './' : './chapter-'+n+'/'; }
+function pdfName(n, l){ return n===1 ? 'chapter-1-'+l+'.pdf' : 'chapter-'+n+'/chapter-'+n+'-'+l+'.pdf'; }
+
+/* ================= render text ================= */
+var article=document.getElementById('article');
+var baseHTML='';
+function esc(s){ return String(s).replace(/[&<>]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;'}[c];}); }
+function renderText(){
+  var c = BOOK[lang] || BOOK.ru;
+  var en = lang==='en';
+  document.getElementById('hdTitle').textContent = c.title;
+  document.title = 'MediLingua · ' + c.title;
+  var secs = (c.sections||[]).map(function(sc,i){
+    return '<h2 id="sec-'+(i+1)+'"><span class="sn">'+(i+1)+'</span>'+esc(sc[0])+'</h2><p>'+esc(sc[1])+'</p>';
+  }).join('');
+  var prompts = (c.prompts&&c.prompts.length) ? ('<details class="pr"><summary>'+t('selfCheck')+'</summary><div class="dbody"><ol class="prompts">'+
+      c.prompts.map(function(p){return '<li>'+esc(p)+'</li>';}).join('')+'</ol></div></details>') : '';
+  var meta = '<div class="meta"><span class="chip">📕 '+(c.subtitle||'')+'</span><span class="chip">'+(c.sections||[]).length+' '+(en?'sections':'разделов')+'</span></div>';
+  article.innerHTML = '<div class="eyebrow">MEDILINGUA · '+t('chapter')+' '+ch+'</div><h1>'+esc(c.title)+'</h1>'+
+    '<p class="subt">'+esc(c.subtitle||'')+'</p>'+ meta + secs + prompts +
+    (c.source ? '<p class="src">'+esc(c.source)+'</p>' : '');
+  baseHTML = article.innerHTML;
+  buildTOC();
+  restorePos();
+}
+
+/* ================= toc & bookmarks ================= */
+function getBm(){ try{ return JSON.parse(localStorage.getItem('mlr-bm:'+ch)||'[]'); }catch(e){ return []; } }
+function setBm(a){ try{ localStorage.setItem('mlr-bm:'+ch, JSON.stringify(a)); }catch(e){} }
+function buildTOC(){
+  var c = BOOK[lang] || BOOK.ru;
+  var bm = getBm();
+  var ul=document.getElementById('toc');
+  ul.innerHTML = (c.sections||[]).map(function(sc,i){
+    var id='sec-'+(i+1), on=bm.indexOf(id)>=0;
+    return '<li data-id="'+id+'"><a data-jump="'+id+'"><span class="n">'+String(i+1).padStart(2,'0')+'</span>'+esc(sc[0])+'</a>'+
+      '<button class="bm'+(on?' on':'')+'" data-bm="'+id+'" title="bookmark">'+(on?'★':'☆')+'</button></li>';
+  }).join('');
+  renderBmList();
+  observeSecs();
+}
+function renderBmList(){
+  var c = BOOK[lang] || BOOK.ru, bm=getBm(), box=document.getElementById('bmList');
+  if(!bm.length){ box.className='empty'; box.textContent=t('noBm'); return; }
+  box.className='toc';
+  box.innerHTML = bm.map(function(id){
+    var i=parseInt(id.split('-')[1],10)-1, h=(c.sections[i]||[''])[0];
+    return '<li><a data-jump="'+id+'"><span class="n">'+(i+1)+'</span>'+esc(h)+'</a></li>';
+  }).join('');
+}
+document.addEventListener('click', function(e){
+  var j=e.target.closest('[data-jump]');
+  if(j){ jumpTo(j.getAttribute('data-jump')); return; }
+  var b=e.target.closest('[data-bm]');
+  if(b){
+    var id=b.getAttribute('data-bm'), bm=getBm(), k=bm.indexOf(id);
+    if(k>=0) bm.splice(k,1); else bm.push(id);
+    setBm(bm); buildTOC();
+  }
+});
+function jumpTo(id){
+  var el=document.getElementById(id); if(!el) return;
+  el.scrollIntoView({behavior:'smooth', block:'start'});
+  document.body.classList.remove('side-open');
+}
+var obs=null;
+function observeSecs(){
+  if(obs) obs.disconnect();
+  obs=new IntersectionObserver(function(es){
+    es.forEach(function(en){
+      if(en.isIntersecting){
+        document.querySelectorAll('.toc li').forEach(function(li){ li.classList.toggle('cur', li.dataset.id===en.target.id); });
+      }
+    });
+  },{rootMargin:'-130px 0px -70% 0px'});
+  document.querySelectorAll('#article h2').forEach(function(h){ obs.observe(h); });
+}
+
+/* ================= progress & position ================= */
+function posKey(){ return 'mlr-pos:'+ch; }
+function onScroll(){
+  var h=document.documentElement;
+  var max=h.scrollHeight-h.clientHeight;
+  var p=max>0 ? Math.min(100, Math.round(h.scrollTop/max*100)) : 0;
+  document.getElementById('prgBar').style.width=p+'%';
+  clearTimeout(onScroll._t);
+  onScroll._t=setTimeout(function(){ try{ localStorage.setItem(posKey(), String(p)); }catch(e){} },400);
+}
+window.addEventListener('scroll', onScroll, {passive:true});
+function restorePos(){
+  var p=parseInt(localStorage.getItem(posKey())||'0',10);
+  requestAnimationFrame(function(){ window.scrollTo(0, Math.round(document.documentElement.scrollHeight*p/100)); onScroll(); });
+}
+
+/* ================= search ================= */
+var marks=[], markI=-1, srchTimer=null;
+function clearMarks(){
+  if(!baseHTML) return;
+  article.innerHTML=baseHTML; marks=[]; markI=-1;
+  document.getElementById('srchCnt').textContent='0/0';
+  observeSecs();
+}
+function runSearch(q){
+  clearMarks();
+  q=(q||'').trim(); if(q.length<2) return;
+  var walk=document.createTreeWalker(article, NodeFilter.SHOW_TEXT);
+  var nodes=[]; while(walk.nextNode()) nodes.push(walk.currentNode);
+  var lo=q.toLowerCase(), count=0;
+  nodes.forEach(function(n){
+    var txt=n.nodeValue, l=txt.toLowerCase(), idx=l.indexOf(lo);
+    if(idx<0) return;
+    var frag=document.createDocumentFragment(), pos=0;
+    while(idx>=0){
+      if(idx>pos) frag.appendChild(document.createTextNode(txt.slice(pos,idx)));
+      var m=document.createElement('mark'); m.className='sr'; m.textContent=txt.substr(idx,q.length);
+      frag.appendChild(m); marks.push(m); count++;
+      pos=idx+q.length; idx=l.indexOf(lo,pos);
+    }
+    if(pos<txt.length) frag.appendChild(document.createTextNode(txt.slice(pos)));
+    n.parentNode.replaceChild(frag,n);
+  });
+  document.getElementById('srchCnt').textContent = count ? ('1/'+count) : '0/0';
+  markI = count?0:-1; focusMark();
+}
+function focusMark(){
+  marks.forEach(function(m,i){ m.classList.toggle('on', i===markI); });
+  if(markI>=0){ marks[markI].scrollIntoView({behavior:'smooth',block:'center'});
+    document.getElementById('srchCnt').textContent=(markI+1)+'/'+marks.length; }
+}
+document.getElementById('srchInput').addEventListener('input', function(e){
+  clearTimeout(srchTimer); var v=e.target.value;
+  srchTimer=setTimeout(function(){ runSearch(v); },160);
+});
+document.getElementById('srchNext').onclick=function(){ if(marks.length){ markI=(markI+1)%marks.length; focusMark(); } };
+document.getElementById('srchPrev').onclick=function(){ if(marks.length){ markI=(markI-1+marks.length)%marks.length; focusMark(); } };
+document.getElementById('srchClose').onclick=function(){ closeSearch(); };
+function openSearch(){ document.getElementById('srchBar').classList.add('on'); document.getElementById('srchInput').focus(); }
+function closeSearch(){ document.getElementById('srchBar').classList.remove('on'); document.getElementById('srchInput').value=''; clearMarks(); }
+
+/* ================= views ================= */
+var curView='text';
+function setView(v){
+  curView=v;
+  document.body.classList.remove('v-pdf','v-boost');
+  if(v==='pdf') document.body.classList.add('v-pdf');
+  if(v==='boost') document.body.classList.add('v-boost');
+  document.querySelectorAll('.tbtn').forEach(function(b){ b.classList.toggle('on', b.dataset.view===v); });
+  if(v==='pdf') loadPdf();
+  if(v==='boost'){ sizeCanvas(); redraw(); }
+  if(v==='text'){ onScroll(); }
+}
+document.querySelectorAll('.tbtn').forEach(function(b){ b.onclick=function(){ setView(b.dataset.view); }; });
+
+/* ================= pdf ================= */
+var pdfLang = lang==='en'?'en':'ru', pdfLoaded=false;
+function pdfUrl(){ return pdfName(ch, pdfLang); }
+function loadPdf(){
+  document.getElementById('pdfRu').classList.toggle('on', pdfLang==='ru');
+  document.getElementById('pdfEn').classList.toggle('on', pdfLang==='en');
+  document.getElementById('pdfDl').href = pdfUrl();
+  document.getElementById('pdfNew').onclick=function(){ window.open(pdfUrl(),'_blank','noopener'); };
+  document.getElementById('pdfInfo').textContent = t('loadingPdf');
+  document.getElementById('pdfMsg').hidden=true;
+  document.getElementById('pdfFrame').style.display='';
+  fetch(pdfUrl(),{method:'HEAD'}).then(function(r){
+    if(!r.ok) throw 0;
+    document.getElementById('pdfInfo').textContent = pdfUrl().split('/').pop();
+    document.getElementById('pdfFrame').src = pdfUrl();
+    pdfLoaded=true;
+  }).catch(function(){
+    document.getElementById('pdfFrame').style.display='none';
+    document.getElementById('pdfMsg').hidden=false;
+    document.getElementById('pdfMsg').textContent = t('noPdf');
+    document.getElementById('pdfInfo').textContent='';
+  });
+}
+document.getElementById('pdfRu').onclick=function(){ pdfLang='ru'; loadPdf(); };
+document.getElementById('pdfEn').onclick=function(){ pdfLang='en'; loadPdf(); };
+
+/* ================= notes ================= */
+var noteBox=document.getElementById('noteBox');
+function noteKey(){ return 'mlr-note:'+ch; }
+function loadNote(){ try{ noteBox.value=localStorage.getItem(noteKey())||''; }catch(e){} countNote(); }
+function countNote(){ document.getElementById('noteCount').textContent=noteBox.value.length; }
+var noteTimer=null;
+noteBox.addEventListener('input', function(){
+  countNote();
+  clearTimeout(noteTimer);
+  noteTimer=setTimeout(function(){
+    try{ localStorage.setItem(noteKey(), noteBox.value); }catch(e){}
+    flash('noteSaved');
+  },350);
+});
+function flash(id){ var el=document.getElementById(id); el.classList.add('on'); clearTimeout(el._t); el._t=setTimeout(function(){el.classList.remove('on');},1400); }
+document.getElementById('noteClear').onclick=function(){
+  if(!confirm(t('clearAsk'))) return;
+  noteBox.value=''; try{ localStorage.removeItem(noteKey()); }catch(e){} countNote(); flash('noteSaved');
+};
+document.getElementById('noteExport').onclick=function(){
+  var blob=new Blob([noteBox.value],{type:'text/plain;charset=utf-8'});
+  var a=document.createElement('a'); a.href=URL.createObjectURL(blob);
+  a.download='MediLingua-'+t('exportName')+'-ch'+ch+'.txt'; a.click();
+  setTimeout(function(){URL.revokeObjectURL(a.href);},2000);
+};
+
+/* ================= drawing (vector strokes) ================= */
+var cv=document.getElementById('draw'), ctx=cv.getContext('2d');
+var strokes=[], tool='pen', color='#111827', size='M', drawing=false, cur=null;
+var SIZES={S:3,M:6,L:12};
+function drawKey(){ return 'mlr-draw:'+ch; }
+function loadStrokes(){ try{ strokes=JSON.parse(localStorage.getItem(drawKey())||'[]'); }catch(e){ strokes=[]; } }
+function saveStrokes(){ try{ localStorage.setItem(drawKey(), JSON.stringify(strokes)); flash('drawSaved'); }catch(e){} }
+function sizeCanvas(){
+  var r=cv.parentElement.getBoundingClientRect(), dpr=window.devicePixelRatio||1;
+  cv.width=Math.max(10,Math.round(r.width*dpr)); cv.height=Math.max(10,Math.round(r.height*dpr));
+  redraw();
+}
+function redraw(){
+  var w=cv.width,h=cv.height;
+  ctx.clearRect(0,0,w,h);
+  ctx.lineCap='round'; ctx.lineJoin='round';
+  strokes.forEach(function(s){
+    if(!s.pts.length) return;
+    ctx.globalAlpha = s.tool==='mark' ? 0.35 : 1;
+    ctx.strokeStyle = s.tool==='eraser' ? '#ffffff' : s.c;
+    ctx.lineWidth = (s.s||6) * (w/1000) * (s.tool==='mark'?1.8:1) * (s.tool==='eraser'?3:1);
+    ctx.beginPath();
+    s.pts.forEach(function(p,i){ var x=p[0]*w, y=p[1]*h; i?ctx.lineTo(x,y):ctx.moveTo(x,y); });
+    if(s.pts.length===1){ ctx.lineTo(s.pts[0][0]*w+0.01, s.pts[0][1]*h); }
+    ctx.stroke();
+  });
+  ctx.globalAlpha=1;
+}
+function pos(e){
+  var r=cv.getBoundingClientRect();
+  return [(e.clientX-r.left)/r.width, (e.clientY-r.top)/r.height];
+}
+function hitEraser(p){
+  var w=cv.width,h=cv.height;
+  for(var i=strokes.length-1;i>=0;i--){
+    var s=strokes[i];
+    for(var j=0;j<s.pts.length;j++){
+      var dx=(s.pts[j][0]-p[0])*w, dy=(s.pts[j][1]-p[1])*h;
+      if(dx*dx+dy*dy < 22*22) return i;
+    }
+  }
+  return -1;
+}
+cv.addEventListener('pointerdown', function(e){
+  cv.setPointerCapture(e.pointerId); drawing=true;
+  var p=pos(e);
+  if(tool==='eraser'){ var k=hitEraser(p); if(k>=0){ strokes.splice(k,1); redraw(); } return; }
+  cur={tool:tool,c:color,s:SIZES[size],pts:[p]}; strokes.push(cur); redraw();
+});
+cv.addEventListener('pointermove', function(e){
+  if(!drawing||!cur) return;
+  var p=pos(e);
+  if(tool==='eraser'){ var k=hitEraser(p); if(k>=0){ strokes.splice(k,1); redraw(); } return; }
+  var l=cur.pts[cur.pts.length-1];
+  if(Math.abs(l[0]-p[0])+Math.abs(l[1]-p[1])<0.004) return;
+  cur.pts.push(p); redraw();
+});
+function endDraw(){ if(!drawing) return; drawing=false; cur=null; saveStrokes(); }
+cv.addEventListener('pointerup', endDraw);
+cv.addEventListener('pointercancel', endDraw);
+cv.addEventListener('pointerleave', endDraw);
+document.getElementById('toolPen').onclick=function(){ setTool('pen'); };
+document.getElementById('toolMark').onclick=function(){ setTool('mark'); };
+document.getElementById('toolEraser').onclick=function(){ setTool('eraser'); };
+function setTool(t2){
+  tool=t2;
+  document.getElementById('toolPen').classList.toggle('on',t2==='pen');
+  document.getElementById('toolMark').classList.toggle('on',t2==='mark');
+  document.getElementById('toolEraser').classList.toggle('on',t2==='eraser');
+}
+document.querySelectorAll('.sw').forEach(function(b){ b.onclick=function(){
+  document.querySelectorAll('.sw').forEach(function(x){x.classList.remove('on');});
+  b.classList.add('on'); color=b.dataset.c; if(tool==='eraser') setTool('pen');
+};});
+document.getElementById('sizeS').onclick=function(){ setSize('S'); };
+document.getElementById('sizeM').onclick=function(){ setSize('M'); };
+document.getElementById('sizeL').onclick=function(){ setSize('L'); };
+function setSize(z){ size=z; ['S','M','L'].forEach(function(x){ document.getElementById('size'+x).classList.toggle('on', x===z); }); }
+document.getElementById('drawUndo').onclick=function(){ strokes.pop(); redraw(); saveStrokes(); };
+document.getElementById('drawClear').onclick=function(){ if(confirm(t('clearDrawAsk'))){ strokes=[]; redraw(); saveStrokes(); } };
+document.getElementById('drawPng').onclick=function(){
+  var out=document.createElement('canvas'); out.width=1600; out.height=1000;
+  var o=out.getContext('2d'); o.fillStyle='#fff'; o.fillRect(0,0,1600,1000);
+  strokes.forEach(function(s){
+    if(!s.pts.length) return;
+    o.globalAlpha=s.tool==='mark'?0.35:1;
+    o.strokeStyle=s.tool==='eraser'?'#fff':s.c;
+    o.lineWidth=(s.s||6)*1.6*(s.tool==='mark'?1.8:1)*(s.tool==='eraser'?3:1);
+    o.lineCap='round'; o.lineJoin='round';
+    o.beginPath();
+    s.pts.forEach(function(p,i){ var x=p[0]*1600,y=p[1]*1000; i?o.lineTo(x,y):o.moveTo(x,y); });
+    if(s.pts.length===1) o.lineTo(s.pts[0][0]*1600+0.01,s.pts[0][1]*1000);
+    o.stroke();
+  });
+  o.globalAlpha=1;
+  out.toBlob(function(blob){
+    var a=document.createElement('a'); a.href=URL.createObjectURL(blob);
+    a.download='MediLingua-ch'+ch+'-risunok.png'; a.click();
+    setTimeout(function(){URL.revokeObjectURL(a.href);},2000);
+  });
+};
+window.addEventListener('resize', function(){ clearTimeout(window._rz); window._rz=setTimeout(sizeCanvas,150); });
+
+/* ================= header tools ================= */
+document.getElementById('fontUp').onclick=function(){ prefs.fs=Math.min(28,prefs.fs+1); applyPrefs(); };
+document.getElementById('fontDown').onclick=function(){ prefs.fs=Math.max(14,prefs.fs-1); applyPrefs(); };
+document.getElementById('famBtn').onclick=function(){ prefs.fam=prefs.fam==='serif'?'sans':'serif'; applyPrefs(); };
+document.getElementById('themeBtn').onclick=function(){ prefs.theme=THEMES[(THEMES.indexOf(prefs.theme)+1)%3]; applyPrefs(); };
+document.getElementById('widthBtn').onclick=function(){ prefs.width=prefs.width==='m'?'w':prefs.width==='w'?'n':'m'; applyPrefs(); };
+document.getElementById('searchBtn').onclick=openSearch;
+document.getElementById('fsBtn').onclick=function(){
+  if(!document.fullscreenElement) document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen();
+  else document.exitFullscreen&&document.exitFullscreen();
+};
+document.getElementById('printBtn').onclick=function(){ window.print(); };
+document.getElementById('closeBtn').onclick=function(){ window.close(); };
+document.getElementById('sideBtn').onclick=function(){ document.body.classList.toggle('side-open'); };
+document.querySelector('.brand').style.cursor='pointer';
+document.querySelector('.brand').onclick=function(){ location.href='catalog.html'; };
+
+/* ================= chapter nav ================= */
+function goChapter(n){
+  if(n<1||n>chapters.length) return;
+  location.href='reader.html?ch='+n+'&lang='+lang;
+}
+document.getElementById('prevCh').onclick=function(){ goChapter(ch-1); };
+document.getElementById('nextCh').onclick=function(){ goChapter(ch+1); };
+document.getElementById('practiceBtn').onclick=function(){
+  window.open(chapterDir(ch)+'#poll','_blank','noopener');
+};
+document.getElementById('chSel').onchange=function(e){ goChapter(Number(e.target.value)); };
+function fillChapters(){
+  var sel=document.getElementById('chSel');
+  sel.innerHTML=chapters.map(function(c,i){
+    var n=i+1, title=lang==='en'?c[1]:c[0];
+    return '<option value="'+n+'"'+(n===ch?' selected':'')+'>'+n+'. '+esc(title)+'</option>';
+  }).join('');
+}
+
+/* ================= keyboard ================= */
+document.addEventListener('keydown', function(e){
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='f'){ e.preventDefault(); openSearch(); return; }
+  if(e.key==='Escape'){ if(document.getElementById('srchBar').classList.contains('on')) closeSearch(); else document.body.classList.remove('side-open'); }
+  if(e.altKey&&e.key==='ArrowLeft'){ e.preventDefault(); goChapter(ch-1); }
+  if(e.altKey&&e.key==='ArrowRight'){ e.preventDefault(); goChapter(ch+1); }
+});
+
+/* ================= boot ================= */
+function applyI18n(){
+  document.querySelectorAll('[data-r]').forEach(function(el){ el.textContent=t(el.dataset.r); });
+  document.querySelectorAll('[data-r-ph]').forEach(function(el){ el.placeholder=t(el.dataset.rPh); });
+}
+async function boot(){
+  applyPrefs();
+  try{
+    await loadScript('./chapters.js');
+    chapters = (typeof libraryChapters!=='undefined') ? libraryChapters : [];
+    if(ch>chapters.length) ch=1;
+    await loadScript(chapterDir(ch)+'data.js');
+    if (typeof content !== 'undefined') BOOK = content;
+    if (!BOOK) throw new Error('no content');
+  }catch(e){
+    document.getElementById('article').innerHTML='<h1>MediLingua</h1><p>Контент главы недоступен.</p>';
+    return;
+  }
+  applyI18n();
+  fillChapters();
+  renderText();
+  loadNote();
+  loadStrokes();
+  sizeCanvas();
+  onScroll();
+}
+boot();
+</script>
+</body>
+</html>
