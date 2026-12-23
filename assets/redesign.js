@@ -3,7 +3,7 @@
 (function () {
   'use strict';
 
-  var CLOUD_URL = 'https://textdb.dev/api/data/ml777-students-k4x9q2';
+  var CLOUD_URL = 'https://mlp-api.azizsamiev161.workers.dev/v1/leaderboard?limit=1000';
   var cloudCache = null;
   var cloudLoading = null;
   var scheduled = false;
@@ -34,10 +34,10 @@
     if (!user) return false;
     var raw = user.premiumUntil;
     var hasPositiveExpiry = raw !== undefined && raw !== null && raw !== '' && Number(raw) > 0;
-    if (hasPositiveExpiry) return expiry(raw) > Date.now();
-    /* Legacy profiles used premium:true without an expiry. An explicit
-       positive expired timestamp always wins over that legacy flag. */
-    return user.premium === true && (!raw || Number(raw) === 0);
+    /* Правило «Premium выдано всего»: любой след Premium в профиле считается
+       (включая истёкшие сроки), плюс легаси-флаг premium:true без срока. */
+    if (hasPositiveExpiry) return true;
+    return user.premium === true;
   }
   function idOf(user) {
     return String(user && (user.id || user.device) || '');
@@ -120,11 +120,15 @@
       .then(function (text) {
         var data = JSON.parse(text);
         if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error('bad cloud data');
-        var users = Object.keys(data).map(function (key) {
-          var user = data[key];
-          if (!user || typeof user !== 'object') return null;
-          return Object.assign({ id: key }, user);
-        }).filter(function (user) { return user && user.name; });
+        // Формат /v1/leaderboard: {ok, users:[...]}; легаси-формат реестра {id: профиль} тоже поддерживаем.
+        var users = Array.isArray(data.users)
+          ? data.users.slice()
+          : Object.keys(data).map(function (key) {
+            var user = data[key];
+            if (!user || typeof user !== 'object') return null;
+            return Object.assign({ id: key }, user);
+          });
+        users = users.filter(function (user) { return user && typeof user === 'object' && user.name; });
         cloudCache = { ok: true, users: users };
         return cloudCache;
       })
@@ -166,6 +170,7 @@
       if (!result || !Array.isArray(result.questionIds) || !result.questionIds.length) return;
       var score = Number(result.score), total = result.questionIds.length;
       if (!isFinite(score)) return;
+      if (total < 10) return; /* «одиночки» (1–9 вопросов) не участвуют в «Лучшем результате» */
       var percent = Math.max(0, Math.min(100, Math.round(score / total * 100)));
       if (!best || percent > best.percent || (percent === best.percent && score > best.score)) {
         best = { score: score, total: total, percent: percent, name: result.name || 'Сохранённый тест' };
@@ -177,7 +182,7 @@
     var best = null;
     users.forEach(function (user) {
       var questions = number(user.questions, 0), accuracy = number(user.accuracy, -1);
-      if (questions <= 0 || accuracy < 0) return;
+      if (questions < 10 || accuracy < 0) return; /* «одиночки» (меньше 10 вопросов) не участвуют */
       if (!best || accuracy > best.accuracy || (accuracy === best.accuracy && questions > best.questions)) {
         best = { accuracy: Math.round(accuracy), questions: questions };
       }
@@ -221,7 +226,7 @@
     }, 0);
     var leadingValue = best ? best.score + '/' + best.total : cloudBest ? cloudBest.accuracy + '%' : '—';
     var leadingNote = best ? best.percent + '% · лучший сохранённый тест' : cloudBest ? 'лучшая точность в облаке' : 'пока нет результатов';
-    var source = cloud.ok ? 'Облако + данные этого устройства' : 'Данные этого устройства · облако недоступно';
+
     var upcoming = upcomingTasks().slice(0, 3);
     var planHtml = upcoming.length ? '<ul class="ml-upcoming-list">' + upcoming.map(function (task) {
       return '<li><span class="ml-upcoming-date">' + esc(shortDate(task.date)) + '</span><span class="ml-upcoming-title">' + esc(task.title) + ' · ' + esc(task.time || '') + ' · ' + esc(number(task.duration, 0)) + ' мин</span></li>';
@@ -229,9 +234,9 @@
     host.innerHTML =
       '<div class="ml-dashboard-head"><div><span class="ml-kicker">REAL DATA · ТОЛЬКО ФАКТЫ</span><h2>Ваша статистика</h2><p>Результаты и активность.</p></div>' +
       '<button type="button" class="ml-stats-refresh" data-ml-refresh>Обновить</button></div>' +
-      '<div class="ml-stats-source">' + esc(source) + '</div>' +
+
       '<div class="ml-stats-grid">' +
-        statCard('premium', 'crown', 'Активный Premium', String(premiumCount), users.length + ' реальных профилей в реестре') +
+        statCard('premium', 'crown', 'Premium выдано всего', String(premiumCount), users.length + ' реальных профилей в реестре') +
         statCard('leading', 'trophy', 'Лучший результат', leadingValue, leadingNote) +
         statCard('time', 'clock', 'Время в тестах', results.length ? durationLabel(seconds) : '—', results.length + ' сохранённых тестов') +
         statCard('new-users', 'users', 'Новые пользователи', String(newUsers), 'за последние 7 дней') +
