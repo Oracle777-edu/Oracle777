@@ -383,6 +383,23 @@ async function doDown(cli) {
 }
 
 function runSelfTest() {
+  // В job-level env GitHub Actions ВСЕГДА заданы CI_TEST_WORKER_NAME/CI_TEST_D1_NAME —
+  // collectSafeTargets их подмешивает, и самопроверка «env не задан → план пуст» ломается
+  // (AssertionError deepEqual с workers:['mlp-ci-w-<run_id>-1']). Для чистоты теста
+  // логику проверяем строго с пустым окружением, восстанавливая его в finally:
+  const savedWorkerNameEnv = process.env.CI_TEST_WORKER_NAME;
+  const savedDbNameEnv = process.env.CI_TEST_D1_NAME;
+  delete process.env.CI_TEST_WORKER_NAME;
+  delete process.env.CI_TEST_D1_NAME;
+  try {
+    runSelfTestInner();
+  } finally {
+    if (savedWorkerNameEnv !== undefined) process.env.CI_TEST_WORKER_NAME = savedWorkerNameEnv;
+    if (savedDbNameEnv !== undefined) process.env.CI_TEST_D1_NAME = savedDbNameEnv;
+  }
+}
+
+function runSelfTestInner() {
   // 1) Допустимые синтетические тестовые имена проходят:
   assertSafeWorkerName('mlp-ci-w-12345678-1');
   assertSafeDbName('mlp-ci-test-12345678-1');
