@@ -69,7 +69,6 @@ function isPremium() {
 }
 let PREMIUM = isPremium();
 const demoChapter = chapterKey === '1';   /* глава 1 — бесплатное демо */
-const FREE_POLL_Q = 10;                   /* бесплатных вопросов опросника в демо */
 
 function paywallHTML(w, sub) {
   return `<div class="paywall">
@@ -105,7 +104,7 @@ const ui = {
     expl:'Объяснение', historyLabel:'Последний результат', noHistory:'Пока нет результатов',
     map:'Схема главы', facts:'Ключевые факты', jump:'Раздел',
     payTitle:'Раздел доступен в Premium', paySub:'Конспект, опросник и тест этой главы открываются по подписке Premium.',
-    payCta:'Оформить Premium', payDemo:'Демо-глава: опросник бесплатный — 10 вопросов.',
+    payCta:'Оформить Premium', payDemo:'Первая глава открыта бесплатно: чтение, опросник и тест.',
     payPollFree:'Бесплатный доступ: {n} вопросов из {all}. Остальные — в Premium.' },
   en: { chapters:'Chapters', read:'Read', poll:'Quick poll', quiz:'Test',
     pollSub:'Answer a question and instantly see correct/incorrect with an explanation.',
@@ -121,7 +120,7 @@ const ui = {
     expl:'Explanation', historyLabel:'Last result', noHistory:'No results yet',
     map:'Chapter map', facts:'Key facts', jump:'Section',
     payTitle:'Premium section', paySub:'Notes, quick poll and test for this chapter open with a Premium subscription.',
-    payCta:'Get Premium', payDemo:'Demo chapter: the poll is free — 10 questions.',
+    payCta:'Get Premium', payDemo:'Chapter one is free: reading, poll and test.',
     payPollFree:'Free access: {n} of {all} questions. The rest is in Premium.' }
 };
 
@@ -231,7 +230,7 @@ function pollRender() {
   const t = content[lang], w = ui[lang], L = li();
   const all = pollOrder.length;
   /* Показываем только доступные размеры, не предлагая демо-студенту недоступные 20 или 50. */
-  const available = PREMIUM ? all : (demoChapter ? Math.min(FREE_POLL_Q, all) : 0);
+  const available = (PREMIUM || demoChapter) ? all : 0;
   if (available) pollCount = Math.min(pollCount, available);
   const sizes = [10, 20, 50, 100, available].filter((n, i, a) => n > 0 && n <= available && a.indexOf(n) === i).sort((x,y) => x-y);
   const selector = available ? `<label>${lang === 'ru' ? 'Вопросов в занятии' : 'Questions per session'} <select id="pollCountSelect">${sizes.map(n=>`<option value="${n}" ${n===pollCount?'selected':''}>${n}</option>`).join('')}</select></label>` : '';
@@ -275,10 +274,6 @@ function pollRender() {
     }
     return `<div class="q-card"><div class="q-title"><span class="q-idx">${start + pos + 1}.</span><span>${q[L]}</span></div>${opts}${expl}</div>`;
   }).join('');
-  if (!PREMIUM && demoChapter) {
-    $('pollList').insertAdjacentHTML('beforeend',
-      paywallHTML(w, w.payPollFree.replace('{n}', Math.min(FREE_POLL_Q, all)).replace('{all}', all)));
-  }
   const lastPage = Math.max(0, Math.ceil(total / POLL_SIZE) - 1);
   $('pollPrev').disabled = pollPage === 0;
   $('pollNext').disabled = pollPage >= lastPage;
@@ -315,8 +310,8 @@ const quizWords = { ru: { answered:'Отвечено' }, en: { answered:'Answere
 function quizRender() {
   const t = content[lang], w = ui[lang], L = li();
   $('quizSub').textContent = `${w.quizSub} · ${lang === 'ru' ? 'Всего в банке' : 'Total in bank'}: ${questions.length}`;
-  /* тест — всегда Premium */
-  if (!PREMIUM) {
+  /* тест: глава 1 бесплатна для всех, остальные — Premium */
+  if (!PREMIUM && !demoChapter) {
     ['countLabel', 'questionCount', 'quizHelp', 'check', 'reset'].forEach(id => { const el = $(id); if (el) el.hidden = true; });
     $('quizForm').innerHTML = paywallHTML(w, w.paySub);
     $('quizProgress').textContent = ''; $('result').textContent = ''; $('result').className = '';
