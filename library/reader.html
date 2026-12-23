@@ -388,8 +388,7 @@ body.locked .ai-fab{display:none!important}
 
 <div class="sub no-print">
   <div class="tabs">
-    <button class="tbtn on" data-view="text">📄 <span data-r="tabText">Текст</span></button>
-    <button class="tbtn" data-view="pdf">📕 <span data-r="tabPdf">PDF-книга</span></button>
+    <button class="tbtn on" data-view="pdf">📕 <span data-r="tabPdf">PDF-книга</span></button>
   </div>
   <button class="ib" id="themeBtn" title="Тема">🌙</button>
 </div>
@@ -406,10 +405,6 @@ body.locked .ai-fab{display:none!important}
   <aside class="side no-print" id="side">
     <h4 data-r="chaptersH">Главы</h4>
     <ul class="toc" id="chList"></ul>
-    <h4 data-r="toc">Оглавление</h4>
-    <ul class="toc" id="toc"></ul>
-    <h4 data-r="bookmarks">Закладки</h4>
-    <div id="bmList" class="empty" data-r="noBm">Пока нет — нажмите ★ рядом с разделом</div>
   </aside>
   <main class="main">
     <div id="view-text"><article id="article"></article></div>
@@ -667,8 +662,6 @@ function renderPaywall(n){
   var title = lang==='en' ? meta[1] : meta[0];
   document.getElementById('hdTitle').textContent = title;
   document.title = 'MediLingua · ' + title;
-  document.getElementById('toc').innerHTML = '';
-  var bl = document.getElementById('bmList'); bl.className='empty'; bl.textContent=t('noBm');
   document.getElementById('article').innerHTML =
     '<div class="pay-card">'+
       '<div class="pay-ico">🔒</div>'+
@@ -728,15 +721,7 @@ function renderText(){
   var c = BOOK[lang] || BOOK.ru;
   document.getElementById('hdTitle').textContent = c.title;
   document.title = 'MediLingua · ' + c.title;
-  var secs = (c.sections||[]).map(function(sc,i){
-    return '<h2 id="sec-'+(i+1)+'"><span class="sn">'+(i+1)+'</span>'+esc(sc[0])+'</h2><p>'+esc(sc[1])+'</p>';
-  }).join('');
-  var meta = '<div class="meta"><span class="chip">📕 '+(c.subtitle||'')+'</span><span class="chip">'+(c.sections||[]).length+' '+(lang==='en'?'sections':'разделов')+'</span></div>';
-  article.innerHTML = '<div class="eyebrow">MEDILINGUA · '+t('chapter')+' '+ch+'</div><h1>'+esc(c.title)+'</h1>'+
-    '<p class="subt">'+esc(c.subtitle||'')+'</p>'+ meta + secs +
-    (c.source ? '<p class="src">'+esc(c.source)+'</p>' : '');
-  baseHTML = article.innerHTML;
-  buildTOC();
+  article.innerHTML = '';
 }
 
 /* ================= toc & bookmarks ================= */
@@ -762,7 +747,9 @@ function renderBmList(){
 }
 document.addEventListener('click', function(e){
   var c=e.target.closest('[data-ch]');
-  if(c){ goChapter(Number(c.getAttribute('data-ch'))); document.body.classList.remove('side-open'); return; }
+  if(c){ var cn=Number(c.getAttribute('data-ch')); goChapter(cn); document.body.classList.remove('side-open');
+    if(curView==='pdf'){ var cp=pageForChapter(cn); if(cp) gotoPage(cp); }
+    return; }
   var j=e.target.closest('[data-jump]');
   if(j){ jumpTo(j.getAttribute('data-jump')); return; }
   var b=e.target.closest('[data-bm]');
@@ -887,6 +874,7 @@ function loadPdf(){
       document.getElementById('pgNum').value='1';
       document.getElementById('pdfMeta').textContent='pathology.pdf · '+doc.numPages+' '+t('pages');
       renderPage();
+      loadOutline();
     })
     .catch(function(){
       if(my!==renderSeq) return;
@@ -923,6 +911,40 @@ function extractPageText(page, n){
   page.getTextContent().then(function(tc){
     pageTexts[n]=tc.items.map(function(i){return i.str;}).join(' ').replace(/\s+/g,' ').trim();
   }).catch(function(){ pageTexts[n]=''; });
+}
+var pdfOutline=null;
+async function loadOutline(){
+  try{
+    var ol=pdfDoc ? await pdfDoc.getOutline() : null;
+    if(!ol||!ol.length){ pdfOutline=null; return; }
+    var out=[];
+    for(var i=0;i<ol.length;i++){
+      var it=ol[i]; if(!it||!it.dest) continue;
+      try{
+        var d=(typeof it.dest==='string') ? await pdfDoc.getDestination(it.dest) : it.dest;
+        if(d&&d[0]) out.push({t:String(it.title||''), p:(await pdfDoc.getPageIndex(d[0]))+1});
+      }catch(e){}
+    }
+    pdfOutline=out;
+  }catch(e){ pdfOutline=null; }
+}
+function pageForChapter(n){
+  if(!pdfOutline||!pdfOutline.length) return 0;
+  var re=new RegExp('^chapter\\s+'+n+'(?![0-9])','i');
+  for(var i=0;i<pdfOutline.length;i++) if(re.test(pdfOutline[i].t)) return pdfOutline[i].p;
+  return 0;
+}
+function gotoPage(n){
+  if(!pdfDoc) return;
+  if(n<1||n>pdfDoc.numPages) return;
+  flushNote();
+  pdfPage=n;
+  document.getElementById('pgNum').value=String(n);
+  renderPage();
+}
+function chapterJump(n){
+  goChapter(n);
+  if(curView==='pdf'){ var p=pageForChapter(n); if(p) gotoPage(p); }
 }
 function changePage(d){
   if(!pdfDoc) return;
@@ -1294,8 +1316,8 @@ document.addEventListener('keydown', function(e){
     else if(document.getElementById('aiChat').classList.contains('open')) aiHide();
     else document.body.classList.remove('side-open');
   }
-  if(e.altKey&&e.key==='ArrowLeft'){ e.preventDefault(); goChapter(ch-1); }
-  if(e.altKey&&e.key==='ArrowRight'){ e.preventDefault(); goChapter(ch+1); }
+  if(e.altKey&&e.key==='ArrowLeft'){ e.preventDefault(); chapterJump(ch-1); }
+  if(e.altKey&&e.key==='ArrowRight'){ e.preventDefault(); chapterJump(ch+1); }
   if(curView==='pdf'&&pdfDoc&&document.activeElement!==aiInput&&document.activeElement!==document.getElementById('pgNum')){
     if(e.key==='ArrowLeft') changePage(-1);
     if(e.key==='ArrowRight') changePage(1);
