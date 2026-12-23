@@ -1902,13 +1902,29 @@ database_id = "00000000-0000-0000-0000-000000000777"
 
     // Унифицированный SQL-доступ к ТЕСТОВОЙ D1 через HTTP-харнесс тестового воркера (/__test/sql):
     localSqlQueryFn = async (sql, params = []) => {
-      const r = await _nativeFetch(`${apiBase}/__test/sql`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ sql, params }),
-      });
-      const b = await r.json().catch(() => ({}));
-      if (!r.ok || !b.ok) throw new Error(`Test SQL failed: ${b.error} in ${String(sql).slice(0, 160)}`);
-      return { results: b.results || [], meta: b.meta || {} };
+      // Ретраи на случай недавно задеплоенного тестового воркера: edge workers.dev
+      // может временно отдавать HTML-ошибку (404/1042/5xx), пока не завершится
+      // propagation. Настоящие ошибки SQL (валидный JSON {ok:false,error}) НЕ повторяем.
+      let lastErr = null;
+      for (let attempt = 1; attempt <= 8; attempt++) {
+        try {
+          const r = await _nativeFetch(`${apiBase}/__test/sql`, {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ sql, params }),
+          });
+          const b = await r.json().catch(() => ({}));
+          if (r.ok && b.ok) return { results: b.results || [], meta: b.meta || {} };
+          if (r.ok && b.ok === false && b.error !== undefined) {
+            throw new Error(`Test SQL failed: ${b.error} in ${String(sql).slice(0, 160)}`);
+          }
+          lastErr = new Error(`Test SQL failed: ${b.error} in ${String(sql).slice(0, 160)} [HTTP ${r.status}, попытка ${attempt}/8]`);
+        } catch (e) {
+          if (e && String(e.message || '').startsWith('Test SQL failed:') && !String(e.message || '').includes('попытка')) throw e;
+          lastErr = e;
+        }
+        if (attempt < 8) await sleep(500 * attempt);
+      }
+      throw lastErr;
     };
     // Синхронизируем схему миграции в тестовой D1 (идемпотентно: CREATE TABLE IF NOT EXISTS ...):
     const schemaText = fs.readFileSync(path.join(ROOT, 'schema.sql'), 'utf8');
