@@ -106,12 +106,13 @@ button,input,textarea,select{font-family:inherit;color:inherit}
   font-size:13.5px;font-weight:700;flex:0 0 auto;white-space:nowrap;transition:.15s;color:var(--text2)}
 .tbtn:hover{border-color:var(--accent2)}
 .tbtn.on{background:var(--grad);color:#fff;border-color:transparent;box-shadow:0 6px 16px rgba(37,124,255,.28)}
-.chap{display:flex;align-items:center;gap:4px;flex:0 0 auto}
-.chap select{height:36px;border:1px solid var(--line2);background:var(--panel3);border-radius:11px;padding:0 6px;
-  max-width:27vw;min-width:76px;font-size:13px;font-weight:600;text-overflow:ellipsis}
-.sub .ib{min-width:32px;padding:0 7px}
-#practiceBtn .pl{display:inline}
-@media (max-width:900px){ #practiceBtn .pl{display:none} .chap select{max-width:24vw;min-width:66px} }
+.side-practice{width:100%;margin:4px 0 6px;height:40px;border-radius:12px;border:none;
+  background:var(--grad);color:#fff;font-weight:800;font-size:14px;cursor:pointer;
+  font-family:'Segoe UI',sans-serif;box-shadow:0 6px 16px rgba(37,124,255,.25);transition:.15s}
+.side-practice:hover{filter:brightness(1.06);transform:translateY(-1px)}
+#chList a{font-weight:600}
+#chList li.cur{background:var(--primary-soft)}
+#chList li.cur a{color:var(--accent-dark);font-weight:800}
 /* ---------- search ---------- */
 .srch{position:fixed;top:calc(var(--head-h) + 3px + var(--sub-h));left:0;right:0;z-index:44;display:none;
   padding:8px 14px;background:var(--panel);border-bottom:1px solid var(--line);gap:8px;align-items:center}
@@ -356,12 +357,6 @@ body.locked .ai-fab{display:none!important}
     <button class="tbtn on" data-view="text">📄 <span data-r="tabText">Текст</span></button>
     <button class="tbtn" data-view="pdf">📕 <span data-r="tabPdf">PDF-книга</span></button>
   </div>
-  <div class="chap">
-    <button class="ib" id="practiceBtn" title="Опросник и тест">⚡ <span class="pl" data-r="practice">Практика</span></button>
-    <button class="ib" id="prevCh" title="Предыдущая глава (Alt+←)">←</button>
-    <select id="chSel" aria-label="Глава"></select>
-    <button class="ib" id="nextCh" title="Следующая глава (Alt+→)">→</button>
-  </div>
 </div>
 
 <div class="srch no-print" id="srchBar">
@@ -374,6 +369,9 @@ body.locked .ai-fab{display:none!important}
 
 <div class="wrap" id="wrap">
   <aside class="side no-print" id="side">
+    <h4 data-r="chaptersH">Главы</h4>
+    <ul class="toc" id="chList"></ul>
+    <button class="side-practice" id="sidePractice">⚡ <span data-r="practice">Практика</span></button>
     <h4 data-r="toc">Оглавление</h4>
     <ul class="toc" id="toc"></ul>
     <h4 data-r="bookmarks">Закладки</h4>
@@ -491,7 +489,7 @@ body.locked .ai-fab{display:none!important}
 'use strict';
 /* ================= i18n ================= */
 var T = {
-  ru:{tabText:'Текст',tabPdf:'PDF-книга',tabBoost:'Конспект-буст',practice:'Практика',toc:'Оглавление',
+  ru:{tabText:'Текст',tabPdf:'PDF-книга',tabBoost:'Конспект-буст',practice:'Практика',chaptersH:'Главы',toc:'Оглавление',
       bookmarks:'Закладки',noBm:'Пока нет — нажмите ★ рядом с разделом',searchPh:'Поиск по главе…',
       notesTitle:'Мои заметки',notesPh:'Пишите здесь свой конспект: главные мысли, термины, вопросы…',
       saved:'Сохранено',clear:'Очистить',drawTitle:'Рисунок',drawHint:'рисуйте пальцем или мышью',
@@ -509,7 +507,7 @@ var T = {
       payLead:'Главы 2–28, PDF-книги и нестандартные темы оформления доступны по подписке Premium.',
       payFree:'Первая глава бесплатна для всех: чтение, опросник и тест.',
       payBack:'Открыть главу 1',payGet:'Оформить Premium'},
-  en:{tabText:'Text',tabPdf:'PDF book',tabBoost:'Notes boost',practice:'Practice',toc:'Contents',
+  en:{tabText:'Text',tabPdf:'PDF book',tabBoost:'Notes boost',practice:'Practice',chaptersH:'Chapters',toc:'Contents',
       bookmarks:'Bookmarks',noBm:'No bookmarks yet — tap ★ next to a section',searchPh:'Search in chapter…',
       notesTitle:'My notes',notesPh:'Write your own summary here: key ideas, terms, questions…',
       saved:'Saved',clear:'Clear',drawTitle:'Drawing',drawHint:'draw with finger or mouse',
@@ -655,7 +653,6 @@ async function loadChapter(n, scrollTop){
   var token = ++loading;
   ch = n;
   try { history.replaceState(null, '', 'reader.html?ch='+ch+'&lang='+lang); } catch(e){}
-  document.getElementById('chSel').value = String(ch);
   LOCKED = (n > 1 && !isPremium());
   document.body.classList.toggle('locked', LOCKED);
   document.querySelectorAll('.tbtn[data-view="pdf"]').forEach(function(b){ b.classList.toggle('disabled', LOCKED); });
@@ -732,6 +729,8 @@ function renderBmList(){
   }).join('');
 }
 document.addEventListener('click', function(e){
+  var c=e.target.closest('[data-ch]');
+  if(c){ goChapter(Number(c.getAttribute('data-ch'))); document.body.classList.remove('side-open'); return; }
   var j=e.target.closest('[data-jump]');
   if(j){ jumpTo(j.getAttribute('data-jump')); return; }
   var b=e.target.closest('[data-bm]');
@@ -752,7 +751,7 @@ function observeSecs(){
   obs=new IntersectionObserver(function(es){
     es.forEach(function(en){
       if(en.isIntersecting){
-        document.querySelectorAll('.toc li').forEach(function(li){ li.classList.toggle('cur', li.dataset.id===en.target.id); });
+        document.querySelectorAll('#toc li').forEach(function(li){ li.classList.toggle('cur', li.dataset.id===en.target.id); });
       }
     });
   },{rootMargin:'-130px 0px -70% 0px'});
@@ -1209,15 +1208,13 @@ document.getElementById('sideBtn').onclick=function(){ document.body.classList.t
 document.getElementById('brandBtn').onclick=function(){ location.href='catalog.html'; };
 
 /* ================= chapter nav ================= */
-document.getElementById('prevCh').onclick=function(){ goChapter(ch-1); };
-document.getElementById('nextCh').onclick=function(){ goChapter(ch+1); };
-document.getElementById('practiceBtn').onclick=function(){ window.open(chapterDir(ch)+'#poll','_blank','noopener'); };
-document.getElementById('chSel').onchange=function(e){ goChapter(Number(e.target.value)); };
+document.getElementById('sidePractice').onclick=function(){ window.open(chapterDir(ch)+'#poll','_blank','noopener'); };
 function fillChapters(){
-  var sel=document.getElementById('chSel');
-  sel.innerHTML=chapters.map(function(c,i){
+  var ul=document.getElementById('chList');
+  if(!ul) return;
+  ul.innerHTML=chapters.map(function(c,i){
     var n=i+1, title=lang==='en'?c[1]:c[0];
-    return '<option value="'+n+'"'+(n===ch?' selected':'')+'>'+n+'. '+esc(title)+'</option>';
+    return '<li class="'+(n===ch?'cur':'')+'"><a data-ch="'+n+'"><span class="n">'+String(n).padStart(2,'0')+'</span>'+esc(title)+'</a></li>';
   }).join('');
 }
 
