@@ -53,6 +53,26 @@ let mockSyncPromise = null;
 // Перехватчик fetch раннера: синхронизирует mockState -> ci_textdb_mock (только в таблице ТЕСТОВОЙ D1!) перед операциями,
 // которые заставляют воркер или скрипт миграции читать мост/гранты. Воркер никогда не ходит во внешнюю сеть к боевому TextDB.
 const _nativeFetch = globalThis.fetch;
+// Общий ретрай для ВСЕХ тестовых HTTP-вызовов: свежезадеплоенный тестовый воркер
+// может недавно получать от edge workers.dev HTML-ошибки (404/1042/5xx), пока идёт
+// propagation. Повторяем только транзиентные статусы; валидные 4xx (400/401/403)
+// возвращаем сразу. Тела — всегда JSON-строки, повтор безопасен.
+globalThis.fetch = async function fetchWithRetry(input, init) {
+  let last;
+  for (let a = 1; a <= 4; a++) {
+    try {
+      const r = await _nativeFetch(input, init);
+      const transient = r.status === 404 || r.status === 429 || r.status >= 500;
+      if (!transient || a === 4) return r;
+      last = r;
+    } catch (e) {
+      last = e;
+      if (a === 4) throw e;
+    }
+    await new Promise((r) => setTimeout(r, 400 * a));
+  }
+  return last;
+};
 const inflightFetches = new Map();
 let _fetchSeq = 0;
 const FORBIDDEN_PROD_REGISTRY_HOST = 'textdb' + '.' + 'dev';
