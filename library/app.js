@@ -217,7 +217,7 @@ function renderNotes() {
       facts.slice(0, 16).map(([term, st], i) =>
         `<div class="fact f${i % 4}"><b>${hl(term)}</b><p>${hl(st)}</p></div>`).join('') + '</div>';
   } else if (fw) fw.remove();
-  $('source').textContent = t.source;
+  $('source').textContent = '';
   updateDemoBadge();
 }
 

@@ -241,7 +241,7 @@ body.v-pdf #view-pdf{display:grid}
 .vbtn{height:28px;min-width:28px;padding:0 7px;border-radius:8px;border:1px solid var(--line2);background:var(--panel);
   cursor:pointer;font-size:13px;font-family:'Segoe UI',sans-serif;transition:.15s}
 .vbtn.on{background:var(--grad);color:#fff;border-color:transparent}
-.aic-msgs{flex:1;overflow-y:auto;padding:13px;display:flex;flex-direction:column;gap:10px;font-family:'Segoe UI',sans-serif;scroll-behavior:smooth}
+.aic-msgs{flex:1;min-height:0;overflow-y:auto;padding:13px;display:flex;flex-direction:column;gap:10px;font-family:'Segoe UI',sans-serif;scroll-behavior:smooth}
 .aic-empty{color:var(--muted);font-size:13px;text-align:center;margin:auto 8px;line-height:1.55}
 .bub{max-width:88%;padding:10px 13px;border-radius:15px;font-size:13.8px;line-height:1.6;white-space:pre-wrap;word-break:break-word;position:relative}
 .bub.user{align-self:flex-end;background:var(--grad);color:#fff;border-bottom-right-radius:5px;box-shadow:0 5px 14px rgba(37,124,255,.25)}
@@ -977,7 +977,9 @@ function apiBase(){ return window.location.hostname.endsWith('.github.io') ? 'ht
 function addBubble(cls, text){
   document.getElementById('aiEmpty') && document.getElementById('aiEmpty').remove();
   var d=document.createElement('div'); d.className='bub '+cls; d.textContent=text;
-  aiMsgs.appendChild(d); aiMsgs.scrollTop=aiMsgs.scrollHeight;
+  aiMsgs.appendChild(d);
+  while(aiMsgs.children.length>60) aiMsgs.removeChild(aiMsgs.firstChild);
+  aiMsgs.scrollTop=aiMsgs.scrollHeight;
   return d;
 }
 function addTyping(){
@@ -1131,11 +1133,7 @@ function speak(text){
       if(Date.now()-t0>120000){ clearInterval(iv); try{ speechSynthesis.cancel(); }catch(e){} }
     },4000);
   }
-  if(!(speechSynthesis.getVoices()||[]).length){
-    var done=false, h=function(){ if(done)return; done=true; try{ speechSynthesis.removeEventListener('voiceschanged',h); }catch(e){} start(); };
-    try{ speechSynthesis.addEventListener('voiceschanged',h); }catch(e){ start(); return; }
-    setTimeout(h,700);
-  } else start();
+  start();
 }
 function stopSpeak(){ if('speechSynthesis' in window) speechSynthesis.cancel(); }
 function attachSay(bubble, text){
