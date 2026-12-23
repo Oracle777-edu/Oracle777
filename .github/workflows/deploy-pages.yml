@@ -32,7 +32,7 @@ jobs:
           trap 'echo "::error::build failed: line $LINENO, cmd: $BASH_COMMAND"' ERR
           mkdir -p _site
           tar -cf - \
-            --exclude='.git' --exclude='.git*' --exclude='.github' --exclude='.nojekyll' \
+            --exclude='.git' --exclude='.git*' --exclude='.github' --exclude='.nojekyll' --exclude='_site' \
             --exclude='node_modules' --exclude='ci' --exclude='scripts' --exclude='worker' \
             --exclude='api' --exclude='backups' --exclude='schema.sql' --exclude='wrangler.toml' \
             --exclude='DEPLOY.md' --exclude='README.md' \
