@@ -81,6 +81,7 @@ globalThis.fetch = async function fetchWithRetry(input, init) {
   }
   return last;
 };
+const _retryFetch = globalThis.fetch; // алиас: второй wrapper ниже (line~123) должен идти через ретрай
 const inflightFetches = new Map();
 let _fetchSeq = 0;
 const FORBIDDEN_PROD_REGISTRY_HOST = 'textdb' + '.' + 'dev';
@@ -143,7 +144,7 @@ globalThis.fetch = async (input, init = {}) => {
     )) {
       await syncMockStateToD1(false);
     }
-    return await _nativeFetch(input, init);
+    return await _retryFetch(input, init);
   } finally {
     inflightFetches.delete(id);
   }
