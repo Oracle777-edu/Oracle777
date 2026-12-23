@@ -1,17 +1,16 @@
-const CACHE = 'medilingua-v79';
+const CACHE = 'medilingua-v80';
 const NOTIFY_SUFFIXES = ['-admin-events', '-admin-events-done', '-admin-notify-settings'];
 
 const CORE = [
   './', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png', './apple-touch-icon.png',
-  './assets/fullscreen-control.js?v=1', './assets/fullscreen-control.css?v=1', './assets/fonts.css', './assets/index-CNLlcvpV.css', './assets/index-v76.js', './assets/index-v77.js?v=4', './assets/patient3d-app-d1.js', './assets/d1-guard.js', './client/d1-bridge.mjs', './client/sync-client.mjs', './shared/core.mjs', './shared/notify-bridge.mjs', './assets/redesign.js?v=60', './assets/paused-session-indicator.js?v=1', './assets/paused-session-indicator.css?v=1', './assets/notify-panel.js?v=73', './assets/index-library-v2.js', './assets/index-library-v2.js?v=54',
-  './assets/nav-drawer.js', './assets/perf-guard.js', './assets/library-nav.css', './assets/notify-panel.js', './assets/ny-promo.js',
+  './assets/fullscreen-control.js?v=1', './assets/fullscreen-control.css?v=1', './assets/fonts.css', './assets/index-CNLlcvpV.css', './assets/index-v77.js?v=4', './assets/patient3d-app-d1.js', './assets/d1-guard.js', './client/d1-bridge.mjs', './client/sync-client.mjs', './shared/core.mjs', './shared/notify-bridge.mjs', './assets/redesign.js?v=60', './assets/paused-session-indicator.js?v=1', './assets/paused-session-indicator.css?v=1', './assets/notify-panel.js?v=73', './assets/nav-drawer.js', './assets/perf-guard.js', './assets/library-nav.css', './assets/notify-panel.js', './assets/ny-promo.js',
   './assets/redesign.css', './assets/redesign.js',
   './assets/nav-drawer.js?v=68', './assets/ny-promo.js?v=48', './assets/notify-panel.js?v=49', './assets/library-nav.css?v=49',
   './assets/redesign.css?v=49', './assets/redesign.js?v=57',
   './assets/notify-panel.js?v=50', './assets/aqua-theme.css?v=50', './assets/aqua-site.js?v=52', './assets/aqua-refresh.css?v=60', './assets/aqua-lab-modes.css?v=52', './assets/profile-ad.css?v=55',
   './assets/library-premium-bridge.js', './terms.html', './3d.html',
   './assets/patient-ml058-promo.webp',
-  './assets/patient3d-app-C2Eq-2jm.js', './assets/patient3d-lab-Be_ubL_a.css',
+  './assets/patient3d-lab-Be_ubL_a.css',
   './audio/lab/reaction-ru.mp3', './audio/lab/reaction-uz.mp3', './audio/lab/reaction-en.mp3', './audio/lab/reaction-de.mp3',
   './assets/patient3d-anime-chibi-cat-pwChtMJO.png', './assets/patient3d-anime-chibi-girl-Dt6JcXHq.png',
   './modules/patient/index.html', './modules/patient/vendor/patient-model.js',

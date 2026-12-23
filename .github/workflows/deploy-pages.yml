@@ -1,0 +1,70 @@
+name: Deploy site to GitHub Pages
+
+# Публикует на oracle777-edu.github.io/Oracle777/ ТОЛЬКО файлы сайта:
+# HTML/JS/CSS/картинки/аудио/клиентские модули (client/, shared/, library/...).
+# Инфраструктура репозитория (worker/, scripts/, ci/, schema.sql, wrangler.toml,
+# README.md, DEPLOY.md, исходники сборки assets/index-v76.js и
+# assets/patient3d-app-C2Eq-2jm.js) на публичный адрес НЕ попадает.
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Собрать сайт без исходников инфраструктуры
+        run: |
+          set -euo pipefail
+          mkdir -p _site
+          tar -cf - \
+            --exclude='.git' --exclude='.git*' --exclude='.github' --exclude='.nojekyll' \
+            --exclude='node_modules' --exclude='ci' --exclude='scripts' --exclude='worker' \
+            --exclude='api' --exclude='backups' --exclude='schema.sql' --exclude='wrangler.toml' \
+            --exclude='DEPLOY.md' --exclude='README.md' \
+            --exclude='assets/index-v76.js' --exclude='assets/patient3d-app-C2Eq-2jm.js' \
+            . | tar -xf - -C _site/
+          # Контроль: ни один инфраструктурный файл не должен попасть в артефакт
+          for f in worker scripts ci api schema.sql wrangler.toml DEPLOY.md README.md \
+                   assets/index-v76.js assets/patient3d-app-C2Eq-2jm.js; do
+            if [ -e "_site/$f" ]; then
+              echo "::error::В сайт попал инфраструктурный файл: $f"
+              exit 1
+            fi
+          done
+          # Контроль: обязательные файлы сайта на месте
+          test -f _site/index.html
+          test -f _site/sw.js
+          test -f _site/assets/index-v77.js
+          test -f _site/assets/redesign.js
+          test -f _site/library/catalog.html
+          echo "Файлов в артефакте: $(find _site -type f | wc -l)"
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
