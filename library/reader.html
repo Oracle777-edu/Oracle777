@@ -428,11 +428,6 @@ body.locked .ai-fab{display:none!important}
       <div class="pdfpane no-print">
         <div class="pdfbar">
           <div class="grp">
-            <button class="tlb on" id="pdfRu">RU</button>
-            <button class="tlb" id="pdfEn">EN</button>
-          </div>
-          <span class="sep"></span>
-          <div class="grp">
             <button class="tlb" id="pgPrev" title="Страница назад">‹</button>
             <span class="pgn"><input id="pgNum" inputmode="numeric" value="1" aria-label="Страница"><span id="pgTot">/ ?</span></span>
             <button class="tlb" id="pgNext" title="Страница вперёд">›</button>
@@ -539,7 +534,7 @@ var T = {
       saved:'Сохранено',clear:'Очистить',drawTitle:'Рисунок',drawHint:'рисуйте пальцем или мышью',
       pen:'Ручка',marker:'Маркер',eraser:'Ластик',undo:'Отменить',chars:'зн.',
       min:'мин',chapter:'Глава',selfCheck:'Вопросы для самопроверки',
-      pdfLoad:'Страница загружается…',noPdf:'PDF для этой главы не найден.',
+      pdfLoad:'Страница загружается…',noPdf:'Книга не найдена.',pages:'стр.',
       aiTitle:'Книжный консультант',aiSub:'Отвечает по текущей странице',aiSubText:'Отвечает по текущему разделу',
       aiEmpty:'Задайте вопрос по тексту страницы — консультант ответит именно по ней.',
       aiPh:'Вопрос по этой странице…',aiThinking:'Думает…',
@@ -557,7 +552,7 @@ var T = {
       saved:'Saved',clear:'Clear',drawTitle:'Drawing',drawHint:'draw with finger or mouse',
       pen:'Pen',marker:'Marker',eraser:'Eraser',undo:'Undo',chars:'ch',
       min:'min',chapter:'Chapter',selfCheck:'Self-review questions',
-      pdfLoad:'Loading page…',noPdf:'PDF not found for this chapter.',
+      pdfLoad:'Loading page…',noPdf:'The book could not be loaded.',pages:'pages',
       aiTitle:'Book consultant',aiSub:'Answers from the current page',aiSubText:'Answers from the current section',
       aiEmpty:'Ask a question about this page — the consultant answers from it.',
       aiPh:'Question about this page…',aiThinking:'Thinking…',
@@ -667,7 +662,6 @@ function findJsonEnd(src, start, open){
   return -1;
 }
 function chapterDir(n){ return n===1 ? './' : './chapter-'+n+'/'; }
-function pdfName(n, l){ return n===1 ? 'chapter-1-'+l+'.pdf' : 'chapter-'+n+'/chapter-'+n+'-'+l+'.pdf'; }
 function goChapter(n){
   if (n < 1 || n > chapters.length) return;
   if (n === ch && !LOCKED) return;   /* повторный тап по заблокированной главе — перепроверка Premium */
@@ -701,6 +695,7 @@ async function loadChapter(n, scrollTop){
   document.body.classList.toggle('locked', LOCKED);
   document.querySelectorAll('.tbtn[data-view="pdf"]').forEach(function(b){ b.classList.toggle('disabled', LOCKED); });
   if (LOCKED) {
+    if (curView === 'pdf') setView('text');
     BOOK = null; aiHistory = [];
     renderPaywall(n); fillChapters();
     if (scrollTop) window.scrollTo(0, 0);
@@ -725,7 +720,7 @@ async function loadChapter(n, scrollTop){
   }
   aiHistory = [];
   renderText(); fillChapters(); loadNote(); loadStrokes();
-  if (curView === 'pdf') loadPdf();
+  if (curView === 'pdf' && pdfLoadedUrl !== pdfUrl()) loadPdf();
   if (scrollTop) window.scrollTo(0, 0);
   onScroll();
 }
@@ -863,7 +858,10 @@ function setView(v){
   curView=v;
   var box=document.getElementById('aiChat');
   document.body.classList.remove('v-pdf');
-  if(v==='pdf'){ document.body.classList.add('v-pdf'); box.classList.remove('floating'); loadPdf(); }
+  if(v==='pdf'){
+    document.body.classList.add('v-pdf'); box.classList.remove('floating');
+    if(!pdfDoc || pdfLoadedUrl!==pdfUrl()) loadPdf(); else renderPage();
+  }
   else { stopSpeak(); box.classList.remove('open','floating'); onScroll(); }
   var sub=box.querySelector('.nm small');
   if(sub) sub.textContent = v==='pdf' ? t('aiSub') : t('aiSubText');
@@ -874,9 +872,9 @@ document.querySelectorAll('.tbtn').forEach(function(b){ b.onclick=function(){ se
 /* ================= pdf (page by page, no download) ================= */
 var PDFJS = window.pdfjsLib || null;
 if (PDFJS) PDFJS.GlobalWorkerOptions.workerSrc = './pdfjs/pdf.worker.min.js';
-var pdfDoc=null, pdfPage=1, pdfZoom=1, pdfLang = lang==='en'?'en':'ru', renderSeq=0, pageTexts={};
+var pdfDoc=null, pdfPage=1, pdfZoom=1, renderSeq=0, pageTexts={}, pdfLoadedUrl='';
 var pdfCanvas=document.getElementById('pdfCanvas'), pdfCtx=pdfCanvas.getContext('2d');
-function pdfUrl(){ return pdfName(ch, pdfLang); }
+function pdfUrl(){ try { return atob('Li9ib29rcy9wYXRob2xvZ3kucGRm'); } catch(e) { return './books/pathology.pdf'; } }
 function pdfHint(html){ var h=document.getElementById('pdfHint'); h.hidden=!html; if(html) h.innerHTML=html; }
 function loadPdf(){
   if(!PDFJS){ pdfHint('<div>'+t('noPdf')+'</div>'); return; }
@@ -884,18 +882,15 @@ function loadPdf(){
   pdfCanvas.hidden=true;
   pdfHint('<div><div class="spin"></div><span>'+t('pdfLoad')+'</span></div>');
   document.getElementById('pdfMeta').textContent='';
-  document.getElementById('pdfRu').classList.toggle('on', pdfLang==='ru');
-  document.getElementById('pdfEn').classList.toggle('on', pdfLang==='en');
   pageTexts={}; aiHistory=[];
-  fetch(pdfUrl()).then(function(r){ if(!r.ok) throw 0; return r.blob(); })
-    .then(function(blob){ return PDFJS.getDocument({url:URL.createObjectURL(blob), standardFontDataUrl:'./pdfjs/'}).promise; })
+  PDFJS.getDocument({url:pdfUrl(), standardFontDataUrl:'./pdfjs/'}).promise
     .then(function(doc){
       if(my!==renderSeq){ doc.destroy&&doc.destroy(); return; }
       if(pdfDoc){ try{pdfDoc.destroy();}catch(e){} }
-      pdfDoc=doc; pdfPage=1; pdfZoom=1;
+      pdfDoc=doc; pdfPage=1; pdfZoom=1; pdfLoadedUrl=pdfUrl();
       document.getElementById('pgTot').textContent='/ '+doc.numPages;
       document.getElementById('pgNum').value='1';
-      document.getElementById('pdfMeta').textContent=pdfUrl().split('/').pop();
+      document.getElementById('pdfMeta').textContent='pathology.pdf · '+doc.numPages+' '+t('pages');
       renderPage();
     })
     .catch(function(){
@@ -951,8 +946,6 @@ document.getElementById('pgNum').onchange=function(e){
 };
 document.getElementById('zIn').onclick=function(){ if(!pdfDoc) return; pdfZoom=Math.min(3, pdfZoom*1.25); renderPage(); };
 document.getElementById('zOut').onclick=function(){ if(!pdfDoc) return; pdfZoom=Math.max(0.5, pdfZoom/1.25); renderPage(); };
-document.getElementById('pdfRu').onclick=function(){ if(pdfLang==='ru')return; pdfLang='ru'; loadPdf(); };
-document.getElementById('pdfEn').onclick=function(){ if(pdfLang==='en')return; pdfLang='en'; loadPdf(); };
 document.getElementById('pdfStage').addEventListener('contextmenu', function(e){ e.preventDefault(); });
 window.addEventListener('resize', function(){ clearTimeout(window._rz); window._rz=setTimeout(function(){ if(curView==='pdf'&&pdfDoc) renderPage(); sizeCanvas(); },160); });
 
