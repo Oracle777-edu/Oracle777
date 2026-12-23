@@ -110,16 +110,20 @@ footer{text-align:center;padding:26px 20px 34px;color:var(--muted);font-size:12p
   <div class="intro">
     <div>
       <div class="tag">Учебная библиотека · USMLE Step 1</div>
-      <h1>Патология: читалка и практика</h1>
-      <p>Читайте книгу в отдельном окне на русском и английском, ведите свой конспект с заметками и рисунками, проходите опросник с мгновенной проверкой и тест с результатом.</p>
+      <h1>Патология: читалка книги</h1>
+      <p>Оригинальное издание Kaplan USMLE Step 1 Lecture Notes: Pathology — 320 страниц. Книга открывается в отдельном окне читалки: удобный шрифт, темы оформления, заметки на страницах и ИИ-консультант по тексту страницы.</p>
     </div>
     <div class="mark" aria-hidden="true">📖</div>
   </div>
-  <div class="heading"><h2>Книги по авторам</h2><button class="toggle-all" id="toggleAll" type="button">Свернуть все</button></div>
-  <div id="authors"></div>
+  <div class="heading"><h2>Книга</h2></div>
+  <a class="c-row" href="./reader.html?ch=1" target="_blank" rel="noopener" id="bookOpen">
+    <span class="c-num">📕</span>
+    <span class="c-t"><strong>Kaplan USMLE Step 1 Lecture Notes · Pathology</strong><small>Оригинальное издание · 320 страниц · PDF</small></span>
+    <span class="c-meta"><b>320</b><small>страниц</small></span>
+    <span class="c-go">→</span>
+  </a>
 </main>
 <footer>MediLingua · Learning library</footer>
-<script src="chapters.js"></script>
 <script>
 /* глубокий переход из меню приложения: #ch=N или #ch=N&tab=poll|quiz|notes */
 (function () {
@@ -137,75 +141,6 @@ footer{text-align:center;padding:26px 20px 34px;color:var(--muted);font-size:12p
   window.addEventListener('hashchange', deepLink);
 })();
 
-(function () {
-  var GROUP_KEY = 'medilibrary-groups';
-  var rows = (typeof libraryChapters !== 'undefined') ? libraryChapters : [];
-  /* группировка: автор → книга → главы */
-  var byAuthor = {};
-  rows.forEach(function (r) {
-    var author = r[4] || 'Другие авторы', book = r[5] || 'Книга';
-    (byAuthor[author] = byAuthor[author] || {})[book] = (byAuthor[author][book] || []).concat([r]);
-  });
-  var saved = {};
-  try { saved = JSON.parse(localStorage.getItem(GROUP_KEY) || '{}'); } catch (e) {}
-
-  var html = Object.keys(byAuthor).map(function (author) {
-    var books = byAuthor[author];
-    var bookNames = Object.keys(books);
-    var chapterCount = bookNames.reduce(function (s, b) { return s + books[b].length; }, 0);
-    var open = saved[author] !== false; /* по умолчанию развёрнуто */
-    var booksHtml = bookNames.map(function (book) {
-      var cards = books[book].map(function (r) {
-        var ru = r[0], en = r[1], q = r[2], n = r[3];
-        return '<a class="c-row" href="./reader.html?ch=' + n + '" target="_blank" rel="noopener">' +
-          '<span class="c-num">' + String(n).padStart(2, '0') + '</span>' +
-          '<span class="c-t"><strong>' + ru + '</strong><small>' + en + '</small></span>' +
-          '<span class="c-meta"><b>' + q + '</b><small>вопросов</small></span>' +
-          '<span class="c-go">→</span></a>';
-      }).join('');
-      return '<div class="book-block"><div class="book-title"><span class="b-ico">📕</span>' + book + '</div><div class="c-list">' + cards + '</div></div>';
-    }).join('');
-    return '<section class="a-group' + (open ? ' open' : '') + '" data-author="' + author + '">' +
-      '<button class="a-head" type="button" aria-expanded="' + open + '">' +
-        '<span class="a-ava">' + author.charAt(0).toUpperCase() + '</span>' +
-        '<span class="a-meta"><strong>' + author + '</strong><small>' + bookNames.length + ' ' + (bookNames.length === 1 ? 'книга' : 'книги') + ' · ' + chapterCount + ' глав</small></span>' +
-        '<span class="a-count">' + chapterCount + '</span><span class="a-chev">›</span>' +
-      '</button><div class="a-body">' + booksHtml + '</div></section>';
-  }).join('');
-  document.getElementById('authors').innerHTML = html;
-
-  function save() {
-    try {
-      var st = {};
-      document.querySelectorAll('.a-group').forEach(function (g) { st[g.dataset.author] = g.classList.contains('open'); });
-      localStorage.setItem(GROUP_KEY, JSON.stringify(st));
-    } catch (e) {}
-    syncToggleAll();
-  }
-  function syncToggleAll() {
-    var groups = document.querySelectorAll('.a-group');
-    var allOpen = groups.length && Array.prototype.every.call(groups, function (g) { return g.classList.contains('open'); });
-    document.getElementById('toggleAll').textContent = allOpen ? 'Свернуть все' : 'Развернуть все';
-  }
-  document.getElementById('authors').addEventListener('click', function (e) {
-    var head = e.target.closest('.a-head');
-    if (!head) return;
-    var g = head.closest('.a-group');
-    var isOpen = g.classList.toggle('open');
-    head.setAttribute('aria-expanded', String(isOpen));
-    save();
-  });
-  document.getElementById('toggleAll').addEventListener('click', function () {
-    var groups = document.querySelectorAll('.a-group');
-    var allOpen = Array.prototype.every.call(groups, function (g) { return g.classList.contains('open'); });
-    groups.forEach(function (g) {
-      g.classList.toggle('open', !allOpen);
-      g.querySelector('.a-head').setAttribute('aria-expanded', String(!allOpen));
-    });
-    save();
-  });
-  syncToggleAll();
-})();
 </script>
 </body>
 </html>

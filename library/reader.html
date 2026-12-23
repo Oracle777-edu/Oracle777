@@ -1317,6 +1317,7 @@ async function boot(){
   if(ch>chapters.length) ch=1;
   fillChapters();
   await loadChapter(ch, true);
+  if(!LOCKED) setView('pdf');
   loadNote(); loadStrokes();
 }
 if('speechSynthesis' in window){ speechSynthesis.getVoices(); speechSynthesis.addEventListener('voiceschanged', function(){}); }
