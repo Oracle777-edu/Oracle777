@@ -1,4 +1,4 @@
-const CACHE = 'medilingua-v105';
+const CACHE = 'medilingua-v106';
 const NOTIFY_SUFFIXES = ['-admin-events', '-admin-events-done', '-admin-notify-settings'];
 
 const CORE = [
