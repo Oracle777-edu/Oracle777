@@ -250,6 +250,8 @@ function writeEntitlementsConsistent({ pU = 0, mU = 0, pLife = false, mLife = fa
   if (profile && profile.mock === false) mLife = false;
   pLife = !!pLife;
   mLife = !!mLife;
+  const PROMO_FREE_UNTIL_SEC = 1800903599; // бесплатный месяц: до 25.01.2027 23:59 (UTC+5)
+  if (nowSec < PROMO_FREE_UNTIL_SEC) { pU = Math.max(pU, PROMO_FREE_UNTIL_SEC); mU = Math.max(mU, PROMO_FREE_UNTIL_SEC); }
   const premActive = !!(pLife || pU > nowSec);
   const mockActive = !!(mLife || mU > nowSec);
   // Для ml-premium-until используем секунды > nowSec при бессрочном доступе (4102444800), чтобы R=P>nowSec в React

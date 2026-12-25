@@ -42,6 +42,7 @@ function premiumActive(value) {
    by a browser/WebView or when the iframe has a different storage partition. */
 let bridgedPremium = null;
 function isPremium() {
+  if (Date.now() < 1800903599000) return true; // бесплатный месяц до 25.01.2027
   if (bridgedPremium && bridgedPremium.premium) {
     if (!bridgedPremium.until || premiumActive(bridgedPremium.until)) return true;
   }

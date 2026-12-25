@@ -34,6 +34,7 @@
   function currentState() {
     var now = Date.now() / 1000;
     var until = 0;
+    if (Date.now() < 1800903599000) until = Math.max(until, 1800903599); // бесплатный месяц
     var bridge = nativeBridge();
     try {
       if (bridge && typeof bridge.getPremiumUntil === 'function') {
