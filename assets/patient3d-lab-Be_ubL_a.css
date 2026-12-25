@@ -3,3 +3,4 @@
 
 .lab-female-scene{position:relative;height:560px;max-height:74vh;border-radius:18px;overflow:hidden;background:#0b1b3a;box-shadow:0 18px 44px rgba(2,10,30,.35)}
 @media(max-width:700px){.lab-female-scene{height:440px;max-height:62vh}}
+.lab-list-sep{grid-column:1/-1;display:flex;align-items:center;gap:10px;margin:16px 0 4px;padding:11px 16px;border-radius:14px;border:1px solid var(--lab-line,#24406b);background:#05173966;color:#eaf3ff;font-size:12.5px;font-weight:700;letter-spacing:.02em}.lab-list-sep--male{border-left:4px solid #4b8dff}.lab-list-sep--female{border-left:4px solid #ff7ab8;margin-top:28px}
