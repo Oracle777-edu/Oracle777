@@ -1,5 +1,8 @@
-/* MediLingua — тема «Medical Blue»: премиальный biotech, глубокий синий, стекло и ДНК.
-   Все правила действуют только при html[data-skin="medical"]. Остальные темы не затрагиваются. */
+/* MediLingua — тема «Medical Blue» (data-skin="medical"): только глубокий синий, стекло и белый.
+   Палитра градиентов: #022B5C, #1F4E89, #3DA5FF и белый (шапки/сайдбар: #0A3469 -> #06244E).
+   Все правила действуют только при html[data-skin="medical"]. Остальные темы не затрагиваются.
+   Селекторы с :root[data-skin="medical"] нужны там, где Aqua-тема ставит !important
+   с повышенной специфичностью (:root[data-theme="dark"] ...) — без этого белая шапка побеждала. */
 
 @font-face {
   font-family: 'Montserrat';
@@ -18,116 +21,353 @@
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
-/* --- База: глубокий синий градиент страницы --- */
-html[data-skin="medical"] {
+/* --- База: переменные темы (только синяя палитра + белый) --- */
+:root[data-skin="medical"] {
   color-scheme: dark;
-  --bg: #022b5c;
-  --surface: #1f4e89;
-  --surface-soft: #2a5e9e;
-  --surface-hover: #33689f;
-  --text: #f2f8ff;
-  --text-soft: #c9def8;
-  --muted: #9dbde4;
-  --border: rgba(61, 165, 255, .28);
-  --border-strong: rgba(61, 165, 255, .5);
-  --primary: #3da5ff;
-  --primary-dark: #2b7fe0;
-  --primary-soft: rgba(61, 165, 255, .16);
-  --mint: #7cc4ff;
-  --blue: #3da5ff;
-  --blue-soft: rgba(61, 165, 255, .16);
-  --orange: #ffb37c;
-  --orange-soft: rgba(255, 179, 124, .14);
-  --red: #ff9db1;
-  --red-soft: rgba(255, 157, 177, .14);
-  --shadow: 0 12px 32px rgba(1, 12, 34, .35);
-  --shadow-lg: 0 24px 70px rgba(1, 12, 34, .5);
+  --bg: #022b5c !important;
+  --surface: #1f4e89 !important;
+  --surface-soft: #1f4e89 !important;
+  --surface-hover: #1f4e89 !important;
+  --text: #ffffff !important;
+  --text-soft: rgba(255, 255, 255, .88) !important;
+  --muted: rgba(255, 255, 255, .7) !important;
+  --border: rgba(61, 165, 255, .28) !important;
+  --border-strong: rgba(61, 165, 255, .52) !important;
+  --primary: #3da5ff !important;
+  --primary-dark: #1f4e89 !important;
+  --primary-soft: rgba(61, 165, 255, .16) !important;
+  --mint: #3da5ff !important;
+  --blue: #3da5ff !important;
+  --blue-soft: rgba(61, 165, 255, .16) !important;
+  --orange: #3da5ff !important;
+  --orange-soft: rgba(61, 165, 255, .14) !important;
+  --red: #3da5ff !important;
+  --red-soft: rgba(61, 165, 255, .14) !important;
+  --shadow: 0 12px 32px rgba(2, 20, 48, .38) !important;
+  --shadow-lg: 0 24px 70px rgba(2, 20, 48, .5) !important;
 }
 html[data-skin="medical"] body {
-  background: linear-gradient(160deg, #022b5c 0%, #0a3a6e 45%, #1f5080 100%);
+  background: linear-gradient(160deg, #022b5c 0%, #06244e 55%, #0a3469 100%);
   background-attachment: fixed;
+  color: #ffffff;
 }
 html[data-skin="medical"] .app-shell {
   background:
-    radial-gradient(circle at 88% -4%, rgba(61, 165, 255, .20), transparent 34rem),
-    radial-gradient(circle at -6% 32%, rgba(124, 196, 255, .10), transparent 30rem),
-    linear-gradient(160deg, rgba(2, 43, 92, .0), rgba(2, 43, 92, .0));
+    radial-gradient(circle at 88% -4%, rgba(61, 165, 255, .2), transparent 34rem),
+    radial-gradient(circle at -6% 32%, rgba(61, 165, 255, .1), transparent 30rem),
+    linear-gradient(160deg, rgba(2, 43, 92, 0), rgba(6, 36, 78, 0));
 }
-
-/* --- Типографика: Montserrat --- */
+html[data-skin="medical"] .main-content { background: transparent; }
 html[data-skin="medical"] :is(h1, h2, h3) {
   font-family: 'Montserrat', 'Manrope', 'DM Sans', system-ui, sans-serif;
   letter-spacing: -.01em;
 }
+html[data-skin="medical"] ::selection { background: #3da5ff; color: #ffffff; }
 
-/* --- Крупные блоки и карточки --- */
-html[data-skin="medical"] .panel {
-  border-radius: 24px;
-  background: linear-gradient(160deg, #e8f2ff, #ffffff);
-  color: #0a2c57;
-  border: 1px solid rgba(255, 255, 255, .65);
-  box-shadow: 0 18px 44px rgba(1, 16, 42, .35);
+/* --- Сайдбар, мобильная шапка и нижняя навигация: тёмно-синие, текст белый ---
+   Aqua ставит этим элементам белый фон !important (в светлой теме) — перебиваем своими !important
+   с той же/большей специфичностью. */
+:root[data-skin="medical"] .sidebar,
+:root[data-skin="medical"] .mobile-header,
+:root[data-skin="medical"] .bottom-nav {
+  background: linear-gradient(180deg, #0a3469 0%, #06244e 100%) !important;
+  border-color: rgba(61, 165, 255, .32) !important;
+  box-shadow: 0 10px 30px rgba(2, 20, 48, .35) !important;
+  color: #ffffff !important;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
 }
-html[data-skin="medical"] .panel :is(h1, h2, h3) { color: #0a2c57; }
-html[data-skin="medical"] .panel p { color: #33507c; }
-html[data-skin="medical"] .sidebar {
-  background: linear-gradient(180deg, rgba(10, 52, 105, .92), rgba(6, 36, 78, .94));
-  border-right: 1px solid rgba(61, 165, 255, .25);
+:root[data-skin="medical"] .sidebar .logo-word,
+:root[data-skin="medical"] .mobile-header .logo-word { color: #ffffff !important; }
+:root[data-skin="medical"] .sidebar .logo-word span,
+:root[data-skin="medical"] .mobile-header .logo-word span { color: #3da5ff !important; }
+:root[data-skin="medical"] .logo-mark {
+  background: linear-gradient(135deg, #3da5ff, #1f4e89) !important;
+  box-shadow: 0 8px 22px rgba(61, 165, 255, .3) !important;
 }
-html[data-skin="medical"] .mobile-header,
-html[data-skin="medical"] .bottom-nav {
-  background: linear-gradient(180deg, rgba(10, 52, 105, .94), rgba(6, 36, 78, .96));
-  border-color: rgba(61, 165, 255, .25);
+:root[data-skin="medical"] .side-nav-item,
+:root[data-skin="medical"] .bottom-nav-item,
+:root[data-skin="medical"] .drawer-xrow,
+:root[data-skin="medical"] .drawer-sub { color: rgba(255, 255, 255, .82) !important; }
+:root[data-skin="medical"] .side-nav-item:hover,
+:root[data-skin="medical"] .bottom-nav-item:hover,
+:root[data-skin="medical"] .bottom-nav-item:focus-visible { color: #ffffff !important; background: rgba(61, 165, 255, .14) !important; }
+:root[data-skin="medical"] .side-nav-item.active,
+:root[data-skin="medical"] .bottom-nav-item.active {
+  color: #ffffff !important;
+  background: rgba(61, 165, 255, .22) !important;
+  box-shadow: inset 0 0 0 1px rgba(61, 165, 255, .45) !important;
+}
+:root[data-skin="medical"] .side-nav-item.active:before { background: #3da5ff !important; }
+:root[data-skin="medical"] .side-profile strong { color: #ffffff !important; }
+:root[data-skin="medical"] .side-profile small,
+:root[data-skin="medical"] .sidebar .goal-card small,
+:root[data-skin="medical"] .sidebar .goal-card p { color: rgba(255, 255, 255, .72) !important; }
+:root[data-skin="medical"] .nav-burger,
+:root[data-skin="medical"] .header-bell,
+:root[data-skin="medical"] .mobile-avatar-btn {
+  border: 1px solid rgba(61, 165, 255, .4) !important;
+  background: linear-gradient(145deg, #1f4e89, #022b5c) !important;
+  box-shadow: 0 5px 16px rgba(2, 20, 48, .35), inset 0 1px 0 rgba(255, 255, 255, .14) !important;
+  color: #ffffff !important;
+}
+:root[data-skin="medical"] .nav-burger span { background: #3da5ff !important; }
+:root[data-skin="medical"] .bottom-nav-item .bottom-icon {
+  border-color: rgba(61, 165, 255, .3) !important;
+  background: rgba(61, 165, 255, .12) !important;
+  color: #ffffff !important;
+}
+:root[data-skin="medical"] .drawer-xrow .x-ico {
+  border-color: rgba(61, 165, 255, .35) !important;
+  background: rgba(61, 165, 255, .14) !important;
+}
+:root[data-skin="medical"] .drawer-3d-promo {
+  border-color: rgba(61, 165, 255, .45) !important;
+  background: linear-gradient(120deg, rgba(61, 165, 255, .2), rgba(31, 78, 137, .35)) !important;
+  color: #ffffff !important;
 }
 
-/* --- Главный экран (hero): фаза 1 --- */
-html[data-skin="medical"] .dashboard-hero {
-  border-radius: 24px;
-  background: linear-gradient(115deg, #0b3a6e 0%, #1f5080 55%, #2a66a3 100%);
-  box-shadow: 0 22px 54px rgba(1, 14, 38, .45), inset 0 1px 0 rgba(255, 255, 255, .18);
+/* --- Панели и карточки: тёмное синее стекло, белый текст --- */
+:root[data-skin="medical"] .panel,
+:root[data-skin="medical"] .metric-card,
+:root[data-skin="medical"] .shortcut-card,
+:root[data-skin="medical"] .preset-card,
+:root[data-skin="medical"] .discipline-card,
+:root[data-skin="medical"] .ann-board,
+:root[data-skin="medical"] .ml-real-dashboard {
+  border: 1px solid rgba(61, 165, 255, .3) !important;
+  background: linear-gradient(160deg, #1f4e89 0%, #022b5c 100%) !important;
+  box-shadow: 0 14px 36px rgba(2, 20, 48, .4) !important;
+  color: #ffffff !important;
 }
+:root[data-skin="medical"] .panel :is(h1, h2, h3),
+:root[data-skin="medical"] .metric-card strong,
+:root[data-skin="medical"] .ml-stat-value { color: #ffffff !important; }
+:root[data-skin="medical"] .panel p,
+:root[data-skin="medical"] .panel small,
+:root[data-skin="medical"] .metric-card p,
+:root[data-skin="medical"] .metric-card small,
+:root[data-skin="medical"] .shortcut-card small,
+:root[data-skin="medical"] .section-header p,
+:root[data-skin="medical"] .page-heading p,
+:root[data-skin="medical"] .ml-stat-label,
+:root[data-skin="medical"] .ml-stat-note,
+:root[data-skin="medical"] .ml-dashboard-head p,
+:root[data-skin="medical"] .ml-stats-source { color: rgba(255, 255, 255, .78) !important; }
+:root[data-skin="medical"] .ml-stat {
+  border: 1px solid rgba(61, 165, 255, .3) !important;
+  background: rgba(2, 43, 92, .5) !important;
+}
+:root[data-skin="medical"] .ml-stat-icon {
+  background: rgba(61, 165, 255, .18) !important;
+  color: #3da5ff !important;
+}
+:root[data-skin="medical"] .metric-icon {
+  background: rgba(61, 165, 255, .2) !important;
+  border: 1px solid rgba(61, 165, 255, .4) !important;
+  color: #ffffff !important;
+}
+:root[data-skin="medical"] .ann-item { border-left-color: #3da5ff !important; background: rgba(2, 43, 92, .55) !important; }
+:root[data-skin="medical"] .ann-item.important { border-left-color: #ffffff !important; background: rgba(61, 165, 255, .14) !important; }
+:root[data-skin="medical"] .ann-item a,
+:root[data-skin="medical"] .text-button,
+:root[data-skin="medical"] .section-cta a { color: #3da5ff !important; }
+
+/* --- Кнопки и бейджи: без бирюзы и фиолетового --- */
+:root[data-skin="medical"] .button-primary {
+  border-color: rgba(255, 255, 255, .35) !important;
+  background: linear-gradient(135deg, #3da5ff 0%, #1f4e89 100%) !important;
+  color: #ffffff !important;
+  box-shadow: 0 9px 22px rgba(2, 43, 92, .4) !important;
+}
+:root[data-skin="medical"] .button-secondary {
+  border-color: rgba(61, 165, 255, .4) !important;
+  background: rgba(31, 78, 137, .85) !important;
+  color: #ffffff !important;
+}
+:root[data-skin="medical"] .button-secondary:hover { background: rgba(61, 165, 255, .22) !important; }
+:root[data-skin="medical"] .button-white {
+  background: #ffffff !important;
+  color: #022b5c !important;
+}
+:root[data-skin="medical"] .badge-green,
+:root[data-skin="medical"] .badge-blue,
+:root[data-skin="medical"] .badge-orange,
+:root[data-skin="medical"] .badge-red {
+  background: rgba(61, 165, 255, .18) !important;
+  border-color: rgba(61, 165, 255, .42) !important;
+  color: #ffffff !important;
+}
+:root[data-skin="medical"] .input,
+:root[data-skin="medical"] select.input,
+:root[data-skin="medical"] textarea.input {
+  border-color: rgba(61, 165, 255, .45) !important;
+  background: rgba(2, 43, 92, .6) !important;
+  color: #ffffff !important;
+}
+:root[data-skin="medical"] .input::placeholder,
+:root[data-skin="medical"] textarea.input::placeholder { color: rgba(255, 255, 255, .55) !important; }
+
+/* --- Новости и промо (в Aqua у них фиолетовые градиенты) --- */
+:root[data-skin="medical"] .ml-news-board {
+  border: 1px solid rgba(61, 165, 255, .35) !important;
+  background: linear-gradient(120deg, #022b5c 0%, #1f4e89 100%) !important;
+  box-shadow: 0 18px 42px rgba(2, 20, 48, .4) !important;
+  color: #ffffff !important;
+}
+:root[data-skin="medical"] .ml-news-board::before {
+  background: radial-gradient(circle at 90% 10%, rgba(61, 165, 255, .25), transparent 35%), repeating-linear-gradient(125deg, transparent 0 32px, rgba(255, 255, 255, .035) 32px 33px) !important;
+}
+:root[data-skin="medical"] .ml-board-label,
+:root[data-skin="medical"] .ml-board-count,
+:root[data-skin="medical"] .ml-board-slide p { color: rgba(255, 255, 255, .85) !important; }
+:root[data-skin="medical"] .ml-board-slide h3 { color: #ffffff !important; }
+:root[data-skin="medical"] .ml-board-action {
+  border-color: rgba(255, 255, 255, .35) !important;
+  background: rgba(61, 165, 255, .16) !important;
+  color: #ffffff !important;
+}
+:root[data-skin="medical"] .ml-board-dot::after { background: rgba(255, 255, 255, .45) !important; }
+:root[data-skin="medical"] .ml-board-dot[aria-current='true']::after { background: #3da5ff !important; }
+:root[data-skin="medical"] .aqua-promo {
+  border-color: rgba(61, 165, 255, .35) !important;
+  background: linear-gradient(120deg, #0a3469 0%, #1f4e89 100%) !important;
+  color: #ffffff !important;
+}
+:root[data-skin="medical"] .aqua-promo__orb {
+  border-color: rgba(255, 255, 255, .35) !important;
+  background: rgba(61, 165, 255, .3) !important;
+  color: #ffffff !important;
+}
+:root[data-skin="medical"] .aqua-promo__cta {
+  border-color: rgba(255, 255, 255, .35) !important;
+  background: rgba(61, 165, 255, .2) !important;
+  color: #ffffff !important;
+}
+
+/* --- Главный экран (hero) --- */
+:root[data-skin="medical"] .dashboard-hero {
+  border: 1px solid rgba(61, 165, 255, .35) !important;
+  background: linear-gradient(115deg, #0a3469 0%, #1f4e89 55%, #022b5c 100%) !important;
+  box-shadow: 0 22px 54px rgba(2, 20, 48, .45), inset 0 1px 0 rgba(255, 255, 255, .16) !important;
+  color: #ffffff !important;
+}
+:root[data-skin="medical"] .dashboard-hero::after {
+  background: radial-gradient(circle at 88% 10%, rgba(61, 165, 255, .22), transparent 34rem), repeating-linear-gradient(125deg, transparent 0 32px, rgba(255, 255, 255, .035) 32px 33px) !important;
+}
+:root[data-skin="medical"] .dashboard-hero :is(h1, h2, h3, p),
+:root[data-skin="medical"] .dashboard-hero .hero-copy,
+:root[data-skin="medical"] .dashboard-hero .hero-goal { color: #ffffff !important; }
+:root[data-skin="medical"] .dashboard-hero .hero-copy p { color: rgba(255, 255, 255, .85) !important; }
+:root[data-skin="medical"] .dashboard-hero .hero-decoration { opacity: .14; }
+:root[data-skin="medical"] .dashboard-hero .ring-value { stroke: #3da5ff; }
+:root[data-skin="medical"] .dashboard-hero .ring-bg { stroke: rgba(255, 255, 255, .22); }
 html[data-skin="medical"] .dashboard-hero .hero-copy,
 html[data-skin="medical"] .dashboard-hero .hero-goal {
   position: relative;
-  z-index: 1;
+  z-index: 2;
 }
-html[data-skin="medical"] .dashboard-hero .hero-decoration { opacity: .35; }
 
-/* --- Блок показателей: фаза 1 (ДНК слева) --- */
-html[data-skin="medical"] .metric-grid {
-  position: relative;
+/* --- WebGL-слой и слоты объектов (div-маркеры; рисует один общий canvas в medical-blue-fx.js) --- */
+.mb-webgl-canvas {
+  display: none;
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 6;
+  pointer-events: none;
 }
-@media (min-width: 901px) {
-  html[data-skin="medical"] .metric-grid {
-    padding-left: 196px;
+html[data-skin="medical"] .mb-webgl-canvas { display: block; }
+.mb-slot { pointer-events: none; }
+
+/* Капсула в hero: компьютер — справа, между текстом и кругом цели */
+html[data-skin="medical"] .mb-slot-hero {
+  position: absolute;
+  z-index: 1;
+  top: 50%;
+  right: 192px;
+  transform: translateY(-50%);
+  width: 252px;
+  height: 76%;
+}
+/* Текст героя не заходит под капсулу: ширина ограничена явно */
+@media (min-width: 801px) {
+  html[data-skin="medical"] .dashboard-hero .hero-copy { max-width: min(560px, calc(100% - 452px)); }
+}
+@media (max-width: 800px) and (min-width: 541px) {
+  html[data-skin="medical"] .mb-slot-hero { right: 150px; width: 196px; height: 68%; }
+  html[data-skin="medical"] .dashboard-hero .hero-copy { max-width: calc(100% - 356px); }
+}
+/* Капсула на телефоне: отдельная зона 140px над текстом */
+@media (max-width: 540px) {
+  html[data-skin="medical"] .dashboard-hero { display: block; }
+  html[data-skin="medical"] .mb-slot-hero {
+    position: relative;
+    top: auto;
+    right: auto;
+    transform: none;
+    width: calc(100% - 86px);
+    height: 140px;
+    margin: 2px 0 8px;
   }
+  html[data-skin="medical"] .dashboard-hero .hero-copy { max-width: 100%; }
 }
+
+/* Плитки показателей: объект справа (80–90% высоты), текст слева и не перекрывается */
 html[data-skin="medical"] .metric-card {
-  border-radius: 12px;
-  background: linear-gradient(160deg, #e8f2ff, #ffffff);
-  color: #0a2c57;
-  border: 1px solid rgba(255, 255, 255, .7);
-  box-shadow: 0 12px 30px rgba(1, 16, 42, .28);
+  position: relative;
+  overflow: hidden;
+  border-radius: 16px;
   transition: transform .35s ease, box-shadow .35s ease;
 }
 html[data-skin="medical"] .metric-card:hover {
   transform: translateY(-4px);
-  box-shadow: 0 20px 42px rgba(1, 16, 42, .38), 0 0 0 1px rgba(61, 165, 255, .55), 0 0 26px rgba(61, 165, 255, .28);
+  box-shadow: 0 20px 42px rgba(2, 20, 48, .45), 0 0 0 1px rgba(61, 165, 255, .55), 0 0 26px rgba(61, 165, 255, .3) !important;
 }
-html[data-skin="medical"] .metric-card strong { color: #0a2c57; }
-
-/* --- Canvas-элементы (включаются скриптом только в этой теме) --- */
-.mb-canvas {
-  display: none;
+html[data-skin="medical"] .metric-card .mb-slot {
   position: absolute;
-  pointer-events: none;
+  z-index: 0;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 44%;
+  height: 88%;
 }
-html[data-skin="medical"] .mb-canvas { display: block; }
-.mb-hero-canvas { inset: 0; z-index: 0; }
-.mb-dna-canvas { z-index: 0; left: 4px; top: 0; bottom: 0; width: 184px; }
-@media (max-width: 900px) {
-  .mb-dna-canvas { left: 0; right: 0; top: 0; bottom: auto; width: auto; height: 120px; }
-  html[data-skin="medical"] .metric-grid { padding-top: 132px; }
+html[data-skin="medical"] .metric-card.has-mb-object > div:not(.mb-slot) {
+  position: relative;
+  z-index: 2;
+  max-width: calc(100% - 168px);
+}
+html[data-skin="medical"] .metric-card.has-mb-object strong { font-size: 20px; overflow-wrap: anywhere; }
+html[data-skin="medical"] .metric-card.has-mb-object small {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+}
+html[data-skin="medical"] .metric-card > .metric-icon { position: relative; z-index: 2; flex: none; }
+
+/* Мини-плитки статистики (сюда ставятся GLB-органы, если файлы появятся) */
+html[data-skin="medical"] .ml-stat { position: relative; overflow: hidden; }
+html[data-skin="medical"] .ml-stat .mb-slot {
+  position: absolute;
+  z-index: 0;
+  right: 4px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 42%;
+  height: 86%;
+}
+html[data-skin="medical"] .ml-stat.has-mb-object { padding-right: 42%; }
+html[data-skin="medical"] .ml-stat.has-mb-object > :not(.mb-slot) { position: relative; z-index: 2; }
+
+/* Телефон <=540px: плитки в одну колонку на всю ширину — текст и объект не толкаются */
+@media (max-width: 540px) {
+  html[data-skin="medical"] .metric-grid { grid-template-columns: 1fr; }
+  html[data-skin="medical"] .metric-card:last-child { grid-column: auto; }
+  html[data-skin="medical"] .metric-card .mb-slot { width: 40%; }
+  html[data-skin="medical"] .metric-card.has-mb-object > div:not(.mb-slot) { max-width: calc(100% - 168px); }
+  html[data-skin="medical"] .metric-card.has-mb-object strong { font-size: 21px; }
 }
 
 /* --- Появление при скролле (класс ставит fx-скрипт) --- */
@@ -140,6 +380,7 @@ html[data-skin="medical"] [data-mb-reveal].mb-in {
   opacity: 1;
   transform: none;
 }
+html[data-skin="medical"] .metric-card[data-mb-reveal].mb-in:hover { transform: translateY(-4px); }
 
 @media (prefers-reduced-motion: reduce) {
   html[data-skin="medical"] [data-mb-reveal] { opacity: 1; transform: none; transition: none; }

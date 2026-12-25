@@ -1,4 +1,4 @@
-const CACHE = 'medilingua-v109';
+const CACHE = 'medilingua-v110';
 const NOTIFY_SUFFIXES = ['-admin-events', '-admin-events-done', '-admin-notify-settings'];
 
 const CORE = [
@@ -7,7 +7,7 @@ const CORE = [
   './assets/redesign.css', './assets/redesign.js',
   './assets/nav-drawer.js?v=68', './assets/ny-promo.js?v=48', './assets/notify-panel.js?v=49', './assets/library-nav.css?v=49',
   './assets/redesign.css?v=49', './assets/redesign.js?v=57',
-  './assets/notify-panel.js?v=50', './assets/medical-blue-theme.css?v=1', './assets/medical-blue-fx.js?v=1', './assets/aqua-theme.css?v=50', './assets/aqua-site.js?v=52', './assets/aqua-refresh.css?v=60', './assets/aqua-lab-modes.css?v=52', './assets/profile-ad.css?v=55',
+  './assets/notify-panel.js?v=50', './assets/medical-blue-theme.css?v=2', './assets/medical-blue-fx.js?v=2', './assets/aqua-theme.css?v=50', './assets/aqua-site.js?v=52', './assets/aqua-refresh.css?v=60', './assets/aqua-lab-modes.css?v=52', './assets/profile-ad.css?v=55',
   './assets/library-premium-bridge.js', './terms.html', './3d.html',
   './assets/patient-ml058-promo.webp',
   './assets/patient3d-lab-Be_ubL_a.css',
