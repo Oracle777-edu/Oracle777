@@ -96,6 +96,11 @@
       glCanvas.className = 'mb-webgl-canvas';
       glCanvas.setAttribute('aria-hidden', 'true');
       document.body.appendChild(glCanvas);
+      glCanvas.addEventListener('webglcontextlost', function (ev) { ev.preventDefault(); stopLoop(); });
+      glCanvas.addEventListener('webglcontextrestored', function () {
+        resizeRenderer();
+        if (reducedMotion) renderOnce(); else startLoop();
+      });
       renderer = new THREE.WebGLRenderer({ canvas: glCanvas, alpha: true, antialias: true, powerPreference: 'low-power' });
       renderer.setClearColor(0x000000, 0);
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -200,7 +205,7 @@
     var root = new THREE.Group();
     scene.add(root);
 
-    var halo = glowSprite(6.8, 4.4, 0.3);
+    var halo = glowSprite(5.4, 3.6, 0.3);
     halo.position.set(0, 0, -1.5);
     root.add(halo);
 
@@ -285,7 +290,7 @@
     var netBase = [], netPhase = [];
     var netPts = new THREE.Group();
     for (var ni = 0; ni < count; ni++) {
-      netBase.push(new THREE.Vector3(rand(-2.7, 2.7), rand(-1.5, 1.5), -1.15 + rand(-0.25, 0.25)));
+      netBase.push(new THREE.Vector3(rand(-2.3, 2.3), rand(-1.5, 1.5), -1.15 + rand(-0.25, 0.25)));
       netPhase.push(rand(0, Math.PI * 2));
     }
     var pairs = [];
@@ -349,7 +354,7 @@
         netPts.position.y = 0.05 * Math.sin(t * cyc + 0.6);
         sparks.forEach(function (s, i) {
           var a = t * 0.45 + i * 2.1;
-          s.position.set(Math.cos(a) * 2.05 + root.position.x, Math.sin(a) * 1.15 + root.position.y, 0.35);
+          s.position.set(Math.cos(a) * 1.7 + root.position.x, Math.sin(a) * 1.15 + root.position.y, 0.35);
           var pulse = 0.6 + 0.4 * Math.sin(t * 2.2 + i * 1.9);
           s.material.opacity = 0.45 * pulse + glow * 0.3;
         });
@@ -622,8 +627,7 @@
         var b1 = bump(ph, 0.12, 0.055);
         var b2 = bump(ph, 0.32, 0.05);
         var s = 1 + b1 * 0.08 + b2 * 0.05;
-        root.scale.set(s, 2 - s > 1 ? 1 - (b1 * 0.03 + b2 * 0.02) : 1, s);
-        root.scale.y = 1 - b1 * 0.03 - b2 * 0.02;
+        root.scale.set(s, 1 - b1 * 0.03 - b2 * 0.02, s);
         atria.forEach(function (o) { o.scale.setScalar(1 + bump(ph, 0.06, 0.045) * 0.05); });
         ventricles.forEach(function (o) { o.scale.setScalar(1 + bump(ph, 0.2, 0.05) * 0.07); });
         root.rotation.y = 0.14 * Math.sin((Math.PI * 2 * t) / 7); /* +-8° */
@@ -864,13 +868,12 @@
     mountTiles();
   }
 
+  var frameHadContent = false;
   function renderFrame(dt) {
     if (!renderer || !isActive()) return;
     pruneSlots();
-    renderer.setScissorTest(false);
-    renderer.setClearColor(0x000000, 0);
-    renderer.clear(true, true, false);
     var vw = window.innerWidth, vh = window.innerHeight;
+    var visible = [];
     slots.forEach(function (rec) {
       var rect = rec.slot.getBoundingClientRect();
       if (rect.width < 8 || rect.height < 8) return;
@@ -881,7 +884,16 @@
       var y2 = Math.min(vh, rect.bottom);
       var w = x2 - x, h = y2 - yTop;
       if (w < 8 || h < 8) return;
-      var aspect = w / h;
+      visible.push({ rec: rec, x: x, yTop: yTop, w: w, h: h });
+    });
+    if (!visible.length && !frameHadContent) return; /* всё вне экрана и холст уже пуст — GPU не трогаем */
+    renderer.setScissorTest(false);
+    renderer.setClearColor(0x000000, 0);
+    renderer.clear(true, true, false);
+    frameHadContent = visible.length > 0;
+    visible.forEach(function (v) {
+      var rec = v.rec;
+      var aspect = v.w / v.h;
       if (Math.abs(aspect - rec.aspect) > 0.02) {
         rec.aspect = aspect;
         frameCamera(rec.template, aspect);
@@ -891,11 +903,18 @@
       rec.glow += ((rec.hover ? 1 : 0) - rec.glow) * Math.min(1, Math.max(dt, 0.001) * 6);
       rec.template.update(rec.time, dt * speed, rec.glow);
       renderer.setScissorTest(true);
-      renderer.setScissor(x, vh - y2, w, h);
-      renderer.setViewport(x, vh - y2, w, h);
+      renderer.setScissor(v.x, vh - v.yTop - v.h, v.w, v.h);
+      renderer.setViewport(v.x, vh - v.yTop - v.h, v.w, v.h);
       renderer.render(rec.template.scene, rec.template.camera);
       renderer.setScissorTest(false);
     });
+  }
+
+  var reducedQueued = false;
+  function queueRenderOnce() {
+    if (reducedQueued) return;
+    reducedQueued = true;
+    window.requestAnimationFrame(function () { reducedQueued = false; renderOnce(); });
   }
 
   function renderOnce() {
@@ -933,7 +952,12 @@
     if (!revealIO) {
       revealIO = new IntersectionObserver(function (list) {
         list.forEach(function (en) {
-          if (en.isIntersecting) { en.target.classList.add('mb-in'); revealIO.unobserve(en.target); }
+          if (en.isIntersecting) {
+            en.target.classList.add('mb-in');
+            revealIO.unobserve(en.target);
+            var t = en.target;
+            window.setTimeout(function () { t.style.transitionDelay = '0ms'; }, 950);
+          }
         });
       }, { threshold: 0.12 });
     }
@@ -968,11 +992,11 @@
   } catch (e) { /* noop */ }
   window.addEventListener('resize', function () {
     resizeRenderer();
-    if (reducedMotion) renderOnce();
+    if (reducedMotion) queueRenderOnce();
     scheduleApply();
   }, { passive: true });
   window.addEventListener('scroll', function () {
-    if (reducedMotion) renderOnce();
+    if (reducedMotion) queueRenderOnce();
   }, { passive: true });
 
   /* React рисует дашборд не сразу и может перемонтировать его при навигации */

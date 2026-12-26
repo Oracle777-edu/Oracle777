@@ -281,7 +281,9 @@ html[data-skin="medical"] .dashboard-hero .hero-goal {
 html[data-skin="medical"] .mb-webgl-canvas { display: block; }
 .mb-slot { pointer-events: none; }
 
-/* Капсула в hero: компьютер — справа, между текстом и кругом цели */
+/* Капсула в hero: справа между текстом и кругом цели. Ширина слота/текста —
+   по полосам вьюпорта: при сайдбаре hero уже, и широкая капсула душила текст
+   (на 900px hero-copy сжимался до 72px). */
 html[data-skin="medical"] .mb-slot-hero {
   position: absolute;
   z-index: 1;
@@ -291,16 +293,20 @@ html[data-skin="medical"] .mb-slot-hero {
   width: 252px;
   height: 76%;
 }
-/* Текст героя не заходит под капсулу: ширина ограничена явно */
-@media (min-width: 801px) {
-  html[data-skin="medical"] .dashboard-hero .hero-copy { max-width: min(560px, calc(100% - 452px)); }
+@media (min-width: 1150px) {
+  html[data-skin="medical"] .dashboard-hero .hero-copy { flex: 1 1 auto; min-width: 0; max-width: min(560px, calc(100% - 414px)); }
 }
-@media (max-width: 800px) and (min-width: 541px) {
-  html[data-skin="medical"] .mb-slot-hero { right: 150px; width: 196px; height: 68%; }
-  html[data-skin="medical"] .dashboard-hero .hero-copy { max-width: calc(100% - 356px); }
+@media (min-width: 1001px) and (max-width: 1149px) {
+  html[data-skin="medical"] .mb-slot-hero { right: 190px; width: 168px; height: 64%; }
+  html[data-skin="medical"] .dashboard-hero .hero-copy { flex: 1 1 auto; min-width: 0; max-width: calc(100% - 330px); }
 }
-/* Капсула на телефоне: отдельная зона 140px над текстом */
-@media (max-width: 540px) {
+@media (min-width: 641px) and (max-width: 840px) {
+  html[data-skin="medical"] .mb-slot-hero { right: 158px; width: 180px; height: 64%; }
+  html[data-skin="medical"] .dashboard-hero .hero-copy { flex: 1 1 auto; min-width: 0; max-width: calc(100% - 322px); }
+}
+/* Узкие экраны и полоса с сайдбаром 841–1000px (hero теснят сайдбар+кольцо):
+   капсула — отдельная зона 140px над текстом, как на телефоне */
+@media (max-width: 640px), (min-width: 841px) and (max-width: 1000px) {
   html[data-skin="medical"] .dashboard-hero { display: block; }
   html[data-skin="medical"] .mb-slot-hero {
     position: relative;
@@ -368,6 +374,16 @@ html[data-skin="medical"] .ml-stat.has-mb-object > :not(.mb-slot) { position: re
   html[data-skin="medical"] .metric-card .mb-slot { width: 40%; }
   html[data-skin="medical"] .metric-card.has-mb-object > div:not(.mb-slot) { max-width: calc(100% - 168px); }
   html[data-skin="medical"] .metric-card.has-mb-object strong { font-size: 21px; }
+}
+
+/* Фокус с клавиатуры и тонкая синяя прокрутка — только в Medical Blue */
+:root[data-skin="medical"] :is(button, a, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid #3da5ff !important;
+  outline-offset: 2px;
+}
+html[data-skin="medical"] { scrollbar-color: #3da5ff #06244e; }
+@media (max-width: 800px) {
+  html[data-skin="medical"] body { background-attachment: scroll; }
 }
 
 /* --- Появление при скролле (класс ставит fx-скрипт) --- */
