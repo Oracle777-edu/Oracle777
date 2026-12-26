@@ -1,0 +1,25 @@
+Medical Blue organ models (assets/medical-3d)
+
+All three files are distributed under CC0 1.0 Universal (public domain).
+No attribution is required. Source pages and direct GLB downloads:
+
+- heart.glb — "Anatomical Human Heart" by Mint (generated with Mint Modeler)
+  Page: https://mint.gg/free-3d-models/anatomical-human-heart
+  File: https://mint.gg/free-3d-models/download/anatomical-human-heart.glb
+  License: CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/)
+  SHA-256: 2fedb88d18f969d7690f0b826fed3f965c6938517b69d0695012d3d363882c3c
+
+- brain.glb — "Anatomical Human Brain" by Mint (generated with Mint Modeler)
+  Page: https://mint.gg/free-3d-models/anatomical-human-brain
+  File: https://mint.gg/free-3d-models/download/anatomical-human-brain.glb
+  License: CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/)
+  SHA-256: d35533b6e60a00bc7b8c3be759b0d54acb832442a95c8ceaba99beb11de0addb
+
+- lungs.glb — "Anatomical Human Lungs" by Mint (generated with Mint Modeler)
+  Page: https://mint.gg/free-3d-models/anatomical-human-lungs
+  File: https://mint.gg/free-3d-models/download/anatomical-human-lungs.glb
+  License: CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/)
+  SHA-256: f82681915fbc331252f971d100d2b4a0e4c5fff7bd06a1e90d0cea84a394a3b6
+
+Files are used unmodified. In the Medical Blue theme they are rendered with a
+blue glass material (original embedded textures are ignored at runtime).
