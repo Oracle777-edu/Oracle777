@@ -37,6 +37,7 @@
   var engineFailed = false;
   var templates = {}; /* kind -> {scene, camera, fitW, fitH, update(t,dt,glow), mats} */
   var slots = [];     /* {slot, host, kind, template, time, hover, glow, aspect} */
+  var slotVersion = 0; /* растёт при монтировании/размонтировании слотов */
   var rafId = 0;
   var lastTs = 0;
   var gltfLoaderPromise = null;
@@ -799,6 +800,7 @@
     };
     slotEl._mbSlot = rec;
     slots.push(rec);
+    slotVersion++;
     var onIn = function () { rec.hover = true; };
     var onOut = function (ev) { if (!host.contains(ev.relatedTarget)) rec.hover = false; };
     host.addEventListener('pointerenter', onIn);
@@ -852,12 +854,14 @@
   }
 
   function pruneSlots() {
+    var before = slots.length;
     slots = slots.filter(function (r) {
       if (r.slot.isConnected) return true;
       delete r.slot._mbSlot;
       if (r.host) r.host.classList.remove('has-mb-object');
       return false;
     });
+    if (slots.length !== before) slotVersion++;
   }
 
   function ensureMounted() {
@@ -999,12 +1003,24 @@
     if (reducedMotion) queueRenderOnce();
   }, { passive: true });
 
-  /* React рисует дашборд не сразу и может перемонтировать его при навигации */
+  /* React рисует дашборд не сразу и может перемонтировать его при навигации.
+     В reduced-motion статичный кадр перерисовываем только когда состав слотов
+     изменился (раньше — каждые 600 мс без нужды); в скрытой вкладке не работаем. */
+  var lastReducedVersion = -1;
   window.setInterval(function () {
-    if (!isActive()) return;
+    if (!isActive() || document.hidden) return;
     ensureMounted();
-    if (reducedMotion) renderOnce();
+    if (reducedMotion && slotVersion !== lastReducedVersion) {
+      lastReducedVersion = slotVersion;
+      renderOnce();
+    }
   }, 600);
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden && isActive()) {
+      if (reducedMotion) queueRenderOnce();
+      else startLoop();
+    }
+  });
 
   /* Three.js может подключаться скриптом перед этим файлом; на всякий случай ждём его появления */
   if (!window.THREE) {
